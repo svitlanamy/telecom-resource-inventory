@@ -150,8 +150,8 @@ begin
                 upper(trim(site)) as site
          from   v_legacy_card
          where  rn = 1) d
-  left join map_value mv on mv.domain = 'VENDOR'      and mv.source_value = upper(trim(d.vendor))
-  left join map_value mr on mr.domain = 'DEVICE_ROLE' and mr.source_value = upper(trim(d.device_type))
+  left join dict_map_src_target_value mv on mv.domain = 'VENDOR'      and mv.source_value = upper(trim(d.vendor))
+  left join dict_map_src_target_value mr on mr.domain = 'DEVICE_ROLE' and mr.source_value = upper(trim(d.device_type))
   log errors into err$_device (c_tag) reject limit unlimited;
   log_step('1. devices');
 
@@ -170,7 +170,7 @@ begin
   from   v_legacy_card l
   left join device d     on d.hostname = l.host_norm
   left join slot s       on s.device_id = d.device_id and s.slot_number = l.top_slot
-  left join map_value ms on ms.domain = 'CARD_STATUS' and ms.source_value = upper(trim(l.card_status))
+  left join dict_map_src_target_value ms on ms.domain = 'CARD_STATUS' and ms.source_value = upper(trim(l.card_status))
   where  l.rn = 1
   and    l.sub_slot is null
   order  by l.host_norm, l.top_slot   -- duplicate serial: the first position wins
@@ -197,7 +197,7 @@ begin
   left join slot ts      on ts.device_id = d.device_id and ts.slot_number = l.top_slot
   left join card pc      on pc.slot_id = ts.slot_id
   left join slot ss      on ss.parent_card_id = pc.card_id and ss.slot_number = l.sub_slot
-  left join map_value ms on ms.domain = 'CARD_STATUS' and ms.source_value = upper(trim(l.card_status))
+  left join dict_map_src_target_value ms on ms.domain = 'CARD_STATUS' and ms.source_value = upper(trim(l.card_status))
   where  l.rn = 1
   and    l.sub_slot is not null
   order  by l.host_norm, l.top_slot, l.sub_slot   -- same rule as in step 3
@@ -210,8 +210,8 @@ begin
   from   v_legacy_port p
   left join v_card_location cl on  cl.hostname  = p.host_norm
                                and cl.card_path = p.card_path
-  left join map_value mt  on mt.domain  = 'PORT_TYPE'   and mt.source_value  = upper(trim(p.port_type))
-  left join map_value mst on mst.domain = 'PORT_STATUS' and mst.source_value = upper(trim(p.port_status))
+  left join dict_map_src_target_value mt  on mt.domain  = 'PORT_TYPE'   and mt.source_value  = upper(trim(p.port_type))
+  left join dict_map_src_target_value mst on mst.domain = 'PORT_STATUS' and mst.source_value = upper(trim(p.port_status))
   where  p.rn = 1
   log errors into err$_port (c_tag) reject limit unlimited;
   log_step('6. ports');
@@ -233,7 +233,7 @@ exec migrate_legacy_inventory
 -- because the load changed their row counts
 begin
   for t in (select table_name from user_tables
-            where table_name in ('LEGACY_CARD_STG', 'LEGACY_PORT_STG', 'MAP_VALUE',
+            where table_name in ('LEGACY_CARD_STG', 'LEGACY_PORT_STG', 'DICT_MAP_SRC_TARGET_VALUE',
                                  'DEVICE', 'SLOT', 'CARD', 'PORT')) loop
     dbms_stats.gather_table_stats(user, t.table_name, no_invalidate => false);
   end loop;

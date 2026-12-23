@@ -22,7 +22,7 @@ set serveroutput on
 
 begin
   for t in (select table_name from user_tables
-            where table_name in ('LEGACY_CARD_STG', 'LEGACY_PORT_STG', 'MAP_VALUE')) loop
+            where table_name in ('LEGACY_CARD_STG', 'LEGACY_PORT_STG', 'DICT_MAP_SRC_TARGET_VALUE')) loop
     execute immediate 'drop table ' || t.table_name || ' purge';
   end loop;
 end;
@@ -57,14 +57,14 @@ create table legacy_port_stg (
 -- Mapping table: legacy text values -> target values
 -- (source_value is stored in upper case; the migration compares UPPER(TRIM(x)))
 -- ---------------------------------------------------------------------
-create table map_value (
+create table dict_map_src_target_value (
   domain        varchar2(30) not null,
   source_value  varchar2(50) not null,
   target_value  varchar2(50) not null,
-  constraint pk_map_value primary key (domain, source_value)
+  constraint pk_dict_map_src_target_value primary key (domain, source_value)
 );
 
-insert into map_value
+insert into dict_map_src_target_value
 select 'VENDOR', 'ALU',                 'Alcatel-Lucent' from dual union all
 select 'VENDOR', 'ALCATEL LUCENT',      'Alcatel-Lucent' from dual union all
 select 'VENDOR', 'ALCATEL-LUCENT',      'Alcatel-Lucent' from dual union all

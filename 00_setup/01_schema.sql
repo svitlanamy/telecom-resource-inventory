@@ -9,7 +9,7 @@
 -- recycle bin) any of your tables named DEVICE, SLOT, CARD, PORT, CUSTOMER,
 -- SERVICE, SERVICE_PORT, RESOURCE_ORDER or ORDER_ITEM, and the tables that
 -- later sections create (ERR$_DEVICE/SLOT/CARD/PORT, LEGACY_CARD_STG,
--- LEGACY_PORT_STG, MAP_VALUE, SCAN_PORT_STG, SCAN_LOAD_LOG).
+-- LEGACY_PORT_STG, DICT_MAP_SRC_TARGET_VALUE, SCAN_PORT_STG, SCAN_LOAD_LOG).
 -- =====================================================================
 
 -- Stop at the first error instead of continuing with a half-built schema.
@@ -27,7 +27,7 @@ begin
                           'CUSTOMER', 'PORT', 'CARD', 'SLOT', 'DEVICE',
                           -- tables created by later sections
                           'ERR$_DEVICE', 'ERR$_SLOT', 'ERR$_CARD', 'ERR$_PORT',
-                          'LEGACY_CARD_STG', 'LEGACY_PORT_STG', 'MAP_VALUE',
+                          'LEGACY_CARD_STG', 'LEGACY_PORT_STG', 'DICT_MAP_SRC_TARGET_VALUE',
                           'SCAN_PORT_STG', 'SCAN_LOAD_LOG')
   ) loop
     execute immediate 'drop table ' || t.table_name || ' cascade constraints purge';

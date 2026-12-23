@@ -79,8 +79,8 @@ join   v_port_location tgt
        on  tgt.hostname    = src.host_norm
        and tgt.card_path   = src.card_path
        and tgt.port_number = src.port_no
-left join map_value mt  on mt.domain  = 'PORT_TYPE'   and mt.source_value  = upper(trim(src.port_type))
-left join map_value mst on mst.domain = 'PORT_STATUS' and mst.source_value = upper(trim(src.port_status))
+left join dict_map_src_target_value mt  on mt.domain  = 'PORT_TYPE'   and mt.source_value  = upper(trim(src.port_type))
+left join dict_map_src_target_value mst on mst.domain = 'PORT_STATUS' and mst.source_value = upper(trim(src.port_status))
 where  src.rn = 1
 and   (tgt.port_type <> mt.target_value or tgt.status <> mst.target_value);
 
@@ -96,8 +96,8 @@ select
           on  t.hostname    = src.host_norm
           and t.card_path   = src.card_path
           and t.port_number = src.port_no
-   join   map_value mt  on mt.domain  = 'PORT_TYPE'   and mt.source_value  = upper(trim(src.port_type))
-   join   map_value mst on mst.domain = 'PORT_STATUS' and mst.source_value = upper(trim(src.port_status))
+   join   dict_map_src_target_value mt  on mt.domain  = 'PORT_TYPE'   and mt.source_value  = upper(trim(src.port_type))
+   join   dict_map_src_target_value mst on mst.domain = 'PORT_STATUS' and mst.source_value = upper(trim(src.port_status))
    where  src.rn = 1)                                             as source_checksum,
   (select sum(ora_hash(hostname || '|' || card_path || '|' || port_number
                        || '|' || port_type || '|' || status))
