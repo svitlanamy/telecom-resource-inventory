@@ -37,7 +37,7 @@ end;
 -- ---------------------------------------------------------------------
 -- Clean views over the staging tables
 --   card_path: '2.1' and '2-1' become '2/1'
---   top_slot / sub_slot: the numbers in the path
+--   top_slot / sub_slot (cards only): the numbers in the path
 --   rn = 1: the newest row for each card position or port
 -- ---------------------------------------------------------------------
 create or replace view v_legacy_card as
@@ -61,8 +61,6 @@ from (
   select p.*,
          lower(trim(p.hostname))                               as host_norm,
          regexp_replace(trim(p.slot_path), '[.-]', '/')        as card_path,
-         to_number(regexp_substr(p.slot_path, '\d+', 1, 1))    as top_slot,
-         to_number(regexp_substr(p.slot_path, '\d+', 1, 2))    as sub_slot,
          to_number(regexp_substr(p.port_number, '\d+'))        as port_no
   from   legacy_port_stg p
 ) x;
