@@ -109,7 +109,7 @@ document.getElementById('flow').innerHTML=`<defs>${['soft','cusink','netink'].ma
  ln('M585 91V133H640','cusink')+ln('M585 199V241H640','cusink')+ln('M585 307V349H640','cusink')+ln('M585 533V575H640','cusink')+
  ln('M530 400H556V224','soft',1)+ln('M556 400V529','soft',1)+
  ln('M415 590V626')+ln('M900 307H924V533H902','netink',1)+
- `<path d="M900 91H955M900 199H955M900 133H955M900 241H955M900 349H955M900 575H955M900 520H955M955 91V575" fill="none" stroke="var(--line)" stroke-width="1.8"/>`+ln('M955 305H985')+
+ `<path d="M900 91H955M900 133H955M900 290H955M900 349H955M900 575H955M900 520H955M955 91V575" fill="none" stroke="var(--line)" stroke-width="1.8"/>`+ln('M955 305H985')+
  node(10,172,230,96,'ord','legacy_card_stg','685 rows',['One row per card, as raw text,','with its device and slot path'],1)+
  node(10,498,230,96,'ord','legacy_port_stg','28,084 rows',['One row per port, as raw text,','some exported twice'],1)+
  node(300,172,230,96,'net','v_legacy_card','685 rows',['One hostname and path format,','newest row for each card'])+
@@ -117,7 +117,7 @@ document.getElementById('flow').innerHTML=`<defs>${['soft','cusink','netink'].ma
  node(300,350,230,96,'net','dict_map_src_target_value','',['33 values: translates vendors,','device roles, statuses, port types'])+
  node(300,628,230,34,'soft','older duplicates','286 skipped')+
  G.map(([t,a,e,y])=>node(640,y,260,50,'net',t,f(a)+' loaded',0,1)+node(640,y+50+(t=='port'?0:0),260,34,'cus','err$_'+t,f(e)+' rejected')).join('')+
- node(985,238,225,134,'ord','Reconciliation','PASS',['source = loaded + rejected','No type or status mismatches','Checksums match on both sides','List of missing ports'])+
+ node(985,218,225,174,'ord','Reconciliation','PASS',['Devices, cards and ports:','source = loaded + rejected','Ports, against the clean view:','types and statuses match,','checksums match,','missing ports are listed'])+
  `<text class="l" x="770" y="428" text-anchor="middle">v_card_location finds the card for each port</text><text class="l" x="924" y="455" text-anchor="middle">card_id</text>`;
 // daily loads: five columns, one lane per file
 const X=[10,263,516,769,1020],nd=(i,y,h,c,t,sub,fill)=>node(X[i],y,[205,205,205,220,190][i],h,c,t,'',sub,fill).replace('font-size:16px','font-size:15px');
