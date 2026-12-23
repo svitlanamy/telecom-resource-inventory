@@ -21,7 +21,7 @@ Improvements to the project, newest first. The reasons behind the bigger choices
 - Sample JSON files with a day of new customers and orders, including typical data problems.
 - `load_customers.py`: an ETL script that cleans and checks customers in pandas and loads only new ones. Bad rows go to a file with the reason. From the sample file, 3 of 6 rows are loaded.
 - `load_orders.py`: the same steps for new orders. It also checks that the customer exists and the date is valid. From the sample file, 4 of 10 rows are loaded.
-- `pkg_service_provisioning`: `reserve_port` finds a free port and creates the service; `complete_order` sets the port to `IN_USE`, activates the service and closes the order.
+- `pkg_service_provisioning`: `reserve_port` finds a free port and creates the service; `complete_order` sets the port to `IN_USE`, activates the service and closes the order; `disconnect_service` frees the port and keeps the assignment as history.
 
 **Changed**
 - The primary keys of orders and customers are now the source system's numbers, such as `RO.010.000.000` and `CA.000.001.000`.

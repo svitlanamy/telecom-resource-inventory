@@ -1,11 +1,14 @@
 -- =====================================================================
 -- 03_orders_etl/pkg_service_provisioning.sql
--- Package that takes a new order through provisioning.
+-- Package that carries out orders: connects new services, disconnects old ones.
 --
---   step              order         service    port
---   loaded from JSON  NEW           -          -
---   reserve_port      IN_PROGRESS   PENDING    FREE -> RESERVED
---   complete_order    COMPLETED     ACTIVE     RESERVED -> IN_USE
+--   step                order         service        port
+--   NEW order loaded    NEW           -              -
+--   reserve_port        IN_PROGRESS   PENDING        FREE -> RESERVED
+--   complete_order      COMPLETED     ACTIVE         RESERVED -> IN_USE
+--
+--   DISCONNECT order    NEW           ACTIVE         IN_USE
+--   disconnect_service  COMPLETED     DISCONNECTED   IN_USE -> FREE
 --
 -- What it shows:
 --   * one transaction for the order, the service and the port
@@ -26,6 +29,10 @@ create or replace package pkg_service_provisioning as
   -- Connects the service to its reserved port and closes the order.
   -- Does not commit: the caller decides.
   procedure complete_order (p_order_id varchar2);
+
+  -- Carries out a DISCONNECT order: releases the port and ends the service.
+  -- Does not commit: the caller decides.
+  procedure disconnect_service (p_order_id varchar2);
 
 end pkg_service_provisioning;
 /
@@ -161,6 +168,53 @@ create or replace package body pkg_service_provisioning as
            completed_at = systimestamp
     where  order_id     = p_order_id;
   end complete_order;
+
+  procedure disconnect_service (p_order_id varchar2) is
+    v_service_id service.service_id%type;
+    v_port_id    port.port_id%type;
+  begin
+    -- 1. Lock the order and the service, and find the port in use
+    begin
+      select s.service_id, sp.port_id
+      into   v_service_id, v_port_id
+      from   resource_order o
+      join   service s       on s.service_id  = o.service_id
+      join   service_port sp on sp.service_id = s.service_id
+      where  o.order_id   = p_order_id
+      and    o.order_type = 'DISCONNECT'
+      and    o.status     = 'NEW'
+      and    s.status     in ('ACTIVE', 'SUSPENDED')
+      and    sp.assigned_to is null
+      for update of o.status, s.status;
+    exception
+      when no_data_found then
+        raise_application_error(-20014, 'Order ' || p_order_id || ' has no active service to disconnect');
+    end;
+
+    -- 2. Release the port. If it is broken, the next scan sets it to FAULTY
+    update port set status = 'FREE'
+    where  port_id = v_port_id and status = 'IN_USE';
+
+    if sql%rowcount = 0 then
+      raise_application_error(-20015, 'The port of order ' || p_order_id || ' is not IN_USE');
+    end if;
+
+    -- 3. End the assignment but keep the row: it is the history of the port
+    update service_port set assigned_to = sysdate
+    where  service_id = v_service_id and port_id = v_port_id and assigned_to is null;
+
+    update service set status = 'DISCONNECTED'
+    where  service_id = v_service_id;
+
+    -- 4. Record the release and complete the order
+    insert into order_item (order_id, port_id, action, status)
+    values (p_order_id, v_port_id, 'RELEASE', 'DONE');
+
+    update resource_order
+    set    status       = 'COMPLETED',
+           completed_at = systimestamp
+    where  order_id     = p_order_id;
+  end disconnect_service;
 
 end pkg_service_provisioning;
 /
