@@ -4,6 +4,14 @@ Improvements to the project, newest first. The reasons behind the bigger choices
 
 ## 2026-12-22
 
+### Network discovery feed (section 02, in progress)
+
+**Added**
+- A small daily network scan in staging tables, with one example for each kind of change.
+
+**Changed**
+- A slot can be used again after its card is decommissioned. The old card keeps its row and history.
+
 ### Legacy migration (section 01)
 
 **Added**

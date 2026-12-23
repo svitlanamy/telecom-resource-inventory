@@ -95,9 +95,14 @@ create table card (
   installed_at   date          default sysdate not null,
   constraint pk_card        primary key (card_id),
   constraint fk_card_slot   foreign key (slot_id) references slot (slot_id),
-  constraint uq_card_slot   unique (slot_id),           -- one card per slot
   constraint uq_card_serial unique (serial_number),
   constraint ck_card_status check (status in ('IN_SERVICE', 'FAULTY', 'DECOMMISSIONED'))
+);
+
+-- One card per slot, not counting decommissioned cards: a replacement can use
+-- the slot while the old card keeps its row and history
+create unique index uq_card_slot_active on card (
+  case when status <> 'DECOMMISSIONED' then slot_id end
 );
 
 alter table slot add constraint fk_slot_parent_card
@@ -221,13 +226,13 @@ create table order_item (
 -- =====================================================================
 create index ix_slot_device          on slot (device_id);
 create index ix_slot_parent_card     on slot (parent_card_id);
+create index ix_card_slot            on card (slot_id);
 create index ix_service_customer     on service (customer_id);
 create index ix_service_port_service on service_port (service_id);
 create index ix_service_port_port    on service_port (port_id);
 create index ix_order_customer       on resource_order (customer_id);
 create index ix_order_service        on resource_order (service_id, customer_id);
 create index ix_order_item_port      on order_item (port_id);
--- card.slot_id: covered by uq_card_slot
 -- port.card_id: covered by uq_port_number (card_id is its first column)
 -- order_item.order_id: covered by uq_order_item (order_id is its first column)
 

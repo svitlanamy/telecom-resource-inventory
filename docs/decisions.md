@@ -12,6 +12,7 @@ The main design choices in this project: the problem, the options, and why I cho
 | 6 | [Duplicate serial number: the first position wins](#6-duplicate-serial-number-the-first-position-wins) | Migration |
 | 7 | [Checksum query: a join instead of EXISTS](#7-checksum-query-a-join-instead-of-exists) | Tuning |
 | 8 | [Split the port location view with UNION ALL](#8-split-the-port-location-view-with-union-all) | Tuning |
+| 9 | [A slot can be reused after a card is removed](#9-a-slot-can-be-reused-after-a-card-is-removed) | Schema |
 
 ## 1. Slot numbers are unique within their parent
 
@@ -132,3 +133,18 @@ The main design choices in this project: the problem, the options, and why I cho
 **What I learned:** buffer gets alone did not show the second problem. The join version read few blocks, but spent its time on millions of rows it then threw away.
 
 Each time comes from one normal run on the same data. The times inside the plans are longer or differ slightly, because Oracle was also measuring every step.
+
+## 9. A slot can be reused after a card is removed
+
+**Problem:** a slot could hold only one card, enforced with `UNIQUE (slot_id)`. Removed cards are kept and marked `DECOMMISSIONED`, but they still counted, so a replacement card could not be added to the same slot.
+
+**Options:**
+- Delete the old card, but its ports can have service and order history
+- Empty its `slot_id`, which loses the record of where it was
+- Count only cards that are not decommissioned
+
+**Decision:** a unique index on `CASE WHEN status <> 'DECOMMISSIONED' THEN slot_id END`, the same technique as in decision 2. `v_card_location` also leaves out decommissioned cards, so each address still points to one card.
+
+**Why:** a card swap works, the history stays, and two working cards still cannot share a slot.
+
+**Trade-off:** the old constraint also served as the index for the foreign key, so `slot_id` now needs an index of its own.

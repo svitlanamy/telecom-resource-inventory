@@ -66,9 +66,10 @@ from (
 ) x;
 
 -- ---------------------------------------------------------------------
--- Address book for cards: one row per card, with its hostname and path
+-- Address book for cards: one row per card in place, with its hostname and path
 --   '5'   = the card in slot 5 of the device
 --   '1/0' = the module in sub-slot 0 of the card in slot 1
+-- Decommissioned cards are left out, so an address always means one card.
 -- (one level of nesting, like the export; 04_hierarchical_queries handles any depth)
 -- ---------------------------------------------------------------------
 create or replace view v_card_location as
@@ -79,6 +80,7 @@ select c.card_id,
 from   card c
 join   slot s   on s.slot_id   = c.slot_id
 join   device d on d.device_id = s.device_id
+where  c.status <> 'DECOMMISSIONED'
 union all
 -- modules in a sub-slot of another card
 select c.card_id,
@@ -88,7 +90,9 @@ from   card c
 join   slot s   on s.slot_id   = c.slot_id
 join   card pc  on pc.card_id  = s.parent_card_id
 join   slot ps  on ps.slot_id  = pc.slot_id
-join   device d on d.device_id = ps.device_id;
+join   device d on d.device_id = ps.device_id
+where  c.status  <> 'DECOMMISSIONED'
+and    pc.status <> 'DECOMMISSIONED';
 
 -- ---------------------------------------------------------------------
 -- The migration procedure

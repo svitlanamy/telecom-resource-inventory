@@ -61,7 +61,7 @@ flowchart TD
 ## Main rules
 
 - A slot belongs to exactly one parent: a device or a card.
-- A card is always in a slot, and a slot holds at most one card.
+- A card is always in a slot, and a slot holds at most one card in service. Decommissioned cards keep their row, so a slot can also have older cards.
 - A port can have only one active service at a time. Past assignments are kept as history.
 - An order's service must belong to the customer on the order.
 - Only a `NEW` order can have no service yet. `MODIFY` and `DISCONNECT` orders always name one.
@@ -74,7 +74,7 @@ flowchart TD
 erDiagram
   DEVICE ||--o{ SLOT : "has slots"
   CARD ||--o{ SLOT : "has sub-slots"
-  SLOT ||--o| CARD : holds
+  SLOT ||--o{ CARD : "holds, one in service"
   CARD ||--o{ PORT : has
   PORT ||--o{ SERVICE_PORT : "assigned to"
   SERVICE ||--o{ SERVICE_PORT : uses
@@ -100,7 +100,7 @@ erDiagram
   }
   CARD {
     number card_id PK
-    number slot_id FK "not null, unique"
+    number slot_id FK "not null, one card in service per slot"
     varchar card_type
     varchar serial_number UK
     varchar status
