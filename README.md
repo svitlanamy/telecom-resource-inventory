@@ -8,6 +8,8 @@ The setup scripts build the schema and load a generated data set of 50 sites, 25
 
 - **Query tuning, 1 min 43 s to 0.21 s:** I replaced a correlated `EXISTS` with a join, then rewrote a view that was creating 78 million rows. [Results and execution plans](docs/decisions.md#8-split-the-port-location-view-with-union-all)
 - **Migration where every row is accounted for:** 27,642 of 27,798 legacy ports loaded, and the other 156 were logged with a reason. [Why bad rows go to error tables](docs/decisions.md#5-bad-rows-go-to-error-tables)
+- **Daily loads with Python and SQL:** pandas loads CSV and JSON files, and PL/SQL packages update the inventory. Loading a file twice changes nothing, and every bad order or customer is saved with a reason. [How the daily load works](#section-02-daily-incremental-load-in-progress)
+- **From an order to a working service:** one package reserves a port, connects the service and disconnects it, and two sessions can never reserve the same port. [How row locks prevent it](docs/decisions.md#11-two-sessions-cannot-reserve-the-same-port)
 - **Business rules in the database:** an order cannot point to another customer's service. [How a composite foreign key does it](docs/decisions.md#3-an-orders-service-must-belong-to-the-orders-customer)
 - **Same input, same result:** two runs of the migration rejected different cards, so I gave duplicates a fixed rule. [The problem and the fix](docs/decisions.md#6-duplicate-serial-number-the-first-position-wins)
 
@@ -24,6 +26,9 @@ All design choices are in the [decision log](docs/decisions.md), and improvement
 See [docs/data_model.md](docs/data_model.md) for the tables and rules. All three diagrams on this page, with more detail on the migrated data, are also in [docs/diagrams.html](docs/diagrams.html): download it and open it in a browser.
 
 ## Project structure
+
+<details>
+<summary>Show all files and folders</summary>
 
 | Path | Contents |
 | --- | --- |
@@ -46,6 +51,8 @@ See [docs/data_model.md](docs/data_model.md) for the tables and rules. All three
 | `docs/diagrams.html`, `docs/images/` | Table and data flow diagrams |
 | `docs/tuning/` | Execution plans before and after tuning |
 | `CHANGELOG.md` | Improvements by date |
+
+</details>
 
 ## Setup
 
@@ -87,11 +94,45 @@ It also compares the content of cards and ports with the export (0 mismatches) a
 
 ## Section 02: daily incremental load (in progress)
 
-Each day a network scan arrives as a CSV file. Python loads one file per run; the cleaning and the merge stay in the database. Each file is one transaction, so a file with an error leaves nothing behind. A loaded file moves to `02_discovery_feed/archive/` with the load time in its name, such as `ports_2026-12-22_23122026_153000.csv`; a file with an error stays in `scans/`.
-
-The diagram also shows the customers and orders files from `03_orders_etl`.
+Three files arrive each day: a network scan of the ports (CSV), new customers and new orders (JSON). Python with pandas reads the files, and PL/SQL packages update the inventory.
 
 ![Daily loads: the port scan goes through staging and a merge package; customers and orders are cleaned in Python, then the provisioning package connects or disconnects the service](docs/images/daily_loads.png)
+
+### Port scan: load first, clean in the database
+
+`load_scan.py` copies one file into a staging table as it is. The package `pkg_discovery` cleans the rows, updates the port statuses and writes the row counts to `scan_load_log`.
+
+- A port changes from `Free` to `Faulty` when it breaks, and back when it works again. Reserved and used ports are never changed; the broken ones are listed in the view `v_broken_used_port`.
+- Each file is one transaction, so a file with an error leaves nothing behind.
+- Loading the same file again stops with an error (`ORA-00001`) and changes nothing.
+
+Each sample file has 88 rows and changes 2 ports.
+
+### Customers and orders: clean in Python, then load
+
+`load_customers.py` and `load_orders.py` clean and check the rows in pandas, and load only the good, new ones. Every rejected row is saved to a file with the reason, such as `unknown customer` or `customer has no such active service`.
+
+| Sample file | Rows | Loaded | Rejected | Duplicates | Already loaded |
+| --- | --- | --- | --- | --- | --- |
+| Customers | 6 | 3 | 1 | 1 | 1 |
+| Orders | 13 | 5 | 6 | 1 | 1 |
+
+### From an order to a working service
+
+The package `pkg_service_provisioning` carries out the loaded orders. Each step changes the order, the service and the port in one transaction:
+
+| Step | Order | Service | Port |
+| --- | --- | --- | --- |
+| `reserve_port` | `New` to `In-Progress` | `Pending` | `Free` to `Reserved` |
+| `complete_order` | `Completed` | `Active` | `In-Service` |
+| `disconnect_service` | `New` to `Completed` | `Disconnected` | `In-Service` to `Free` |
+
+A disconnected port can be used again, and its old assignment stays as history. Two sessions [cannot reserve the same port](docs/decisions.md#11-two-sessions-cannot-reserve-the-same-port).
+
+### Run it
+
+<details>
+<summary>Show the commands</summary>
 
 After section 01, run in SQL*Plus:
 
@@ -99,14 +140,28 @@ After section 01, run in SQL*Plus:
 @02_discovery_feed/01_staging_tables.sql
 @02_discovery_feed/02_scan_views.sql
 @02_discovery_feed/03_pkg_discovery.sql
+@03_orders_etl/pkg_service_provisioning.sql
 ```
 
-Then in a terminal, from the project folder (the script connects as user `portfolio`; change the name in the script if yours is different):
+Then in a terminal, from the project folder. The scripts ask for the password and connect as user `portfolio`; change the name in the scripts if yours is different. Load customers before orders, because an order needs its customer.
 
 ```
 pip install pandas sqlalchemy oracledb
 python 02_discovery_feed/load_scan.py ports_2026-12-22.csv
 python 02_discovery_feed/load_scan.py ports_2026-12-23.csv
+python 03_orders_etl/load_customers.py customers_2026-12-23.json
+python 03_orders_etl/load_orders.py orders_2026-12-23.json
 ```
 
-Each file changes 2 ports; the counts are in `scan_load_log`. Loading the same file again stops with an error (`ORA-00001`) and changes nothing. To get the sample files back, run `git restore 02_discovery_feed/scans`. Broken ports that are reserved or in use are listed in the view `v_broken_used_port`.
+Then connect one of the new orders and carry out a disconnect in SQL*Plus:
+
+```
+exec pkg_service_provisioning.reserve_port('RO.010.094.800', 'SITE-001', 'INTERNET', 100)
+exec pkg_service_provisioning.complete_order('RO.010.094.800')
+exec pkg_service_provisioning.disconnect_service('RO.010.094.808')
+commit;
+```
+
+A loaded file moves to an `archive` folder with the load time in its name, such as `ports_2026-12-22_23122026_153000.csv`. To get the sample files back, run `git restore 02_discovery_feed/scans 03_orders_etl/incoming`.
+
+</details>
