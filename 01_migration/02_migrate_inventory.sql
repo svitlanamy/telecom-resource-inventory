@@ -36,18 +36,18 @@ END;
 
 -- ---------------------------------------------------------------------
 -- Clean views over the staging tables
---   path_norm: '2.1' and '2-1' become '2/1'
+--   card_path: '2.1' and '2-1' become '2/1'
 --   top_slot / sub_slot: the numbers in the path
 --   rn = 1: the newest row for each card position or port
 -- ---------------------------------------------------------------------
 CREATE OR REPLACE VIEW v_legacy_card AS
 SELECT x.*,
-       ROW_NUMBER() OVER (PARTITION BY x.host_norm, x.path_norm
+       ROW_NUMBER() OVER (PARTITION BY x.host_norm, x.card_path
                           ORDER BY x.extracted_at DESC) AS rn
 FROM (
   SELECT c.*,
          LOWER(TRIM(c.hostname))                               AS host_norm,
-         REGEXP_REPLACE(TRIM(c.slot_path), '[.-]', '/')        AS path_norm,
+         REGEXP_REPLACE(TRIM(c.slot_path), '[.-]', '/')        AS card_path,
          TO_NUMBER(REGEXP_SUBSTR(c.slot_path, '\d+', 1, 1))    AS top_slot,
          TO_NUMBER(REGEXP_SUBSTR(c.slot_path, '\d+', 1, 2))    AS sub_slot
   FROM   legacy_card_stg c
@@ -55,12 +55,12 @@ FROM (
 
 CREATE OR REPLACE VIEW v_legacy_port AS
 SELECT x.*,
-       ROW_NUMBER() OVER (PARTITION BY x.host_norm, x.path_norm, x.port_no
+       ROW_NUMBER() OVER (PARTITION BY x.host_norm, x.card_path, x.port_no
                           ORDER BY x.extracted_at DESC) AS rn
 FROM (
   SELECT p.*,
          LOWER(TRIM(p.hostname))                               AS host_norm,
-         REGEXP_REPLACE(TRIM(p.slot_path), '[.-]', '/')        AS path_norm,
+         REGEXP_REPLACE(TRIM(p.slot_path), '[.-]', '/')        AS card_path,
          TO_NUMBER(REGEXP_SUBSTR(p.slot_path, '\d+', 1, 1))    AS top_slot,
          TO_NUMBER(REGEXP_SUBSTR(p.slot_path, '\d+', 1, 2))    AS sub_slot,
          TO_NUMBER(REGEXP_SUBSTR(p.port_number, '\d+'))        AS port_no
