@@ -68,6 +68,31 @@ FROM (
 ) x;
 
 -- ---------------------------------------------------------------------
+-- Address book for cards: one row per card, with its hostname and path
+--   '5'   = the card in slot 5 of the device
+--   '1/0' = the module in sub-slot 0 of the card in slot 1
+-- (one level of nesting, like the export; 04_hierarchical_queries handles any depth)
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE VIEW v_card_location AS
+-- cards that sit directly in a device
+SELECT c.card_id,
+       d.hostname,
+       TO_CHAR(s.slot_number) AS card_path
+FROM   card c
+JOIN   slot s   ON s.slot_id   = c.slot_id
+JOIN   device d ON d.device_id = s.device_id
+UNION ALL
+-- modules in a sub-slot of another card
+SELECT c.card_id,
+       d.hostname,
+       ps.slot_number || '/' || s.slot_number
+FROM   card c
+JOIN   slot s   ON s.slot_id   = c.slot_id
+JOIN   card pc  ON pc.card_id  = s.parent_card_id
+JOIN   slot ps  ON ps.slot_id  = pc.slot_id
+JOIN   device d ON d.device_id = ps.device_id;
+
+-- ---------------------------------------------------------------------
 -- The migration procedure
 -- ---------------------------------------------------------------------
 CREATE OR REPLACE PROCEDURE migrate_legacy_inventory AS

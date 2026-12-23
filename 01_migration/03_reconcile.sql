@@ -5,40 +5,21 @@
 -- =====================================================================
 
 -- ---------------------------------------------------------------------
--- Helper view: every migrated port with its hostname and slot path,
--- in the same format as the export (one level of nesting, like the export;
--- 04_hierarchical_queries handles any depth)
+-- Helper view: every port with its hostname, card path and a readable name.
+-- The card's address comes from v_card_location (02_migrate_inventory.sql).
 -- port_name: type, slot, sub-slot if any, then port number, e.g. 10GE 1/0/2
 --            (unique within a device, not across the network)
 -- ---------------------------------------------------------------------
 CREATE OR REPLACE VIEW v_port_location AS
--- ports on cards that sit directly in a device
 SELECT p.port_id,
-       d.hostname,
-       TO_CHAR(s.slot_number) AS card_path,
-       p.port_type || ' ' || s.slot_number || '/' || p.port_number AS port_name,
+       cl.hostname,
+       cl.card_path,
+       p.port_type || ' ' || cl.card_path || '/' || p.port_number AS port_name,
        p.port_number,
        p.port_type,
        p.status
 FROM   port p
-JOIN   card c   ON c.card_id   = p.card_id
-JOIN   slot s   ON s.slot_id   = c.slot_id
-JOIN   device d ON d.device_id = s.device_id
-UNION ALL
--- ports on modules in a sub-slot of another card
-SELECT p.port_id,
-       d.hostname,
-       ps.slot_number || '/' || s.slot_number,
-       p.port_type || ' ' || ps.slot_number || '/' || s.slot_number || '/' || p.port_number,
-       p.port_number,
-       p.port_type,
-       p.status
-FROM   port p
-JOIN   card c   ON c.card_id   = p.card_id
-JOIN   slot s   ON s.slot_id   = c.slot_id
-JOIN   card pc  ON pc.card_id  = s.parent_card_id
-JOIN   slot ps  ON ps.slot_id  = pc.slot_id
-JOIN   device d ON d.device_id = ps.device_id;
+JOIN   v_card_location cl ON cl.card_id = p.card_id;
 
 -- ---------------------------------------------------------------------
 -- 1. Counts: source = loaded + rejected, for devices, cards and ports
