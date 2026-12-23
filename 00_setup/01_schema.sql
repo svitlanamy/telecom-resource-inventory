@@ -7,7 +7,9 @@
 --
 -- WARNING: run this in a dedicated schema. It permanently drops (PURGE, no
 -- recycle bin) any of your tables named DEVICE, SLOT, CARD, PORT, CUSTOMER,
--- SERVICE, SERVICE_PORT, RESOURCE_ORDER or ORDER_ITEM.
+-- SERVICE, SERVICE_PORT, RESOURCE_ORDER or ORDER_ITEM, and the tables that
+-- later sections create (ERR$_DEVICE/SLOT/CARD/PORT, LEGACY_CARD_STG,
+-- LEGACY_PORT_STG, MAP_VALUE).
 -- =====================================================================
 
 -- Stop at the first error instead of continuing with a half-built schema.
@@ -22,7 +24,10 @@ BEGIN
   FOR t IN (
     SELECT table_name FROM user_tables
     WHERE  table_name IN ('ORDER_ITEM', 'RESOURCE_ORDER', 'SERVICE_PORT', 'SERVICE',
-                          'CUSTOMER', 'PORT', 'CARD', 'SLOT', 'DEVICE')
+                          'CUSTOMER', 'PORT', 'CARD', 'SLOT', 'DEVICE',
+                          -- tables created by later sections
+                          'ERR$_DEVICE', 'ERR$_SLOT', 'ERR$_CARD', 'ERR$_PORT',
+                          'LEGACY_CARD_STG', 'LEGACY_PORT_STG', 'MAP_VALUE')
   ) LOOP
     EXECUTE IMMEDIATE 'DROP TABLE ' || t.table_name || ' CASCADE CONSTRAINTS PURGE';
   END LOOP;
