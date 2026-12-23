@@ -8,6 +8,7 @@ Improvements to the project, newest first. The reasons behind the bigger choices
 
 **Added**
 - A merge that updates port statuses from the daily scan: `FREE` to `FAULTY` when a port breaks, and back when it works again. Reserved and used ports are never changed; the broken ones are listed in a report. On the sample scan, the first run changes 2 ports and the second run changes 0.
+- Two daily port scans as CSV files, the input for the incremental load.
 
 ### Test data
 

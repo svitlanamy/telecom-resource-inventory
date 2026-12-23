@@ -34,6 +34,7 @@ See [docs/data_model.md](docs/data_model.md) for the tables and rules. Both diag
 | `01_migration/03_reconcile.sql` | Checks the loaded data against the export |
 | `02_discovery_feed/01_scan_feed.sql` | A small daily network scan in staging tables (section in progress) |
 | `02_discovery_feed/02_merge_port_status.sql` | Updates port statuses from the scan; a second run changes nothing |
+| `02_discovery_feed/scans/` | Daily port scans as CSV files, one per day |
 | `docs/data_model.md` | Data model description and diagrams |
 | `docs/decisions.md` | Design decisions and the reasons for them |
 | `docs/diagrams.html`, `docs/images/` | Table and data flow diagrams |
