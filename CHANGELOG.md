@@ -1,0 +1,31 @@
+# Changelog
+
+Improvements to the project, newest first. The reasons behind the bigger choices are in [docs/decisions.md](docs/decisions.md).
+
+## 2026-12-22
+
+### Legacy migration (section 01)
+
+**Added**
+- A legacy inventory export with realistic data problems, a migration into the inventory tables, and a reconciliation script. Loaded 27,802 of 27,958 ports; the other 156 are logged with a reason.
+- Optimizer statistics are refreshed after the migration.
+
+**Changed**
+- The reconciliation checksum went from 1 min 43 s to 0.21 s in two steps: a join instead of a correlated `EXISTS` (12.8 s), then a port location view split with `UNION ALL` (0.21 s). The [execution plans](docs/tuning/) are saved.
+- `01_schema.sql` also drops the tables created by the migration, so the whole project can be rebuilt from the start.
+
+**Fixed**
+- When two cards share a serial number, the same one is now rejected on every run.
+- The export script called `ORA_HASH` directly in PL/SQL, where it is not available. It now runs in SQL.
+
+### Schema and test data (section 00)
+
+**Added**
+- The service on an order must belong to the order's customer.
+- `MODIFY` and `DISCONNECT` orders must name a service.
+- Completed orders must have a completion time, and active or suspended services an activation date.
+- The setup script stops at the first error and warns that it drops existing tables.
+
+**Fixed**
+- Test data: 14,231 port assignments started before their card was installed. Cards are now installed before the first service starts.
+- Test data: 18 modules were older than the card they plug into. Modules now use their parent card's install date.

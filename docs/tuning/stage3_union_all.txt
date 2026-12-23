@@ -1,0 +1,138 @@
+SQL_ID  gf91tu5kswfqh, child number 0
+-------------------------------------
+SELECT /*+ GATHER_PLAN_STATISTICS */ /* STAGE3_UNION */   (SELECT
+SUM(ORA_HASH(src.host_norm || '|' || src.path_norm || '|' ||
+src.port_no                        || '|' || mt.target_value || '|' ||
+mst.target_value))    FROM   v_legacy_port src    JOIN
+v_port_location t           ON  t.hostname    = src.host_norm
+AND t.path_norm   = src.path_norm           AND t.port_number =
+src.port_no    JOIN   map_value mt  ON mt.domain  = 'PORT_TYPE'   AND
+mt.source_value  = UPPER(TRIM(src.port_type))    JOIN   map_value mst
+ON mst.domain = 'PORT_STATUS' AND mst.source_value =
+UPPER(TRIM(src.port_status))    WHERE  src.rn = 1)
+                       AS source_checksum,   (SELECT
+SUM(ORA_HASH(hostname || '|' || path_norm || '|' || port_number
+               || '|' || port_type || '|' || status))    FROM
+v_port_location    WHERE  hostname IN (SELECT host_norm FROM
+v_legacy_port))      AS target_checksum FROM dual
+
+Plan hash value: 2948773554
+
+-------------------------------------------------------------------------------------------------------------------------------------------------
+| Id  | Operation                               | Name             | Starts | E-Rows | A-Rows |   A-Time   | Buffers |  OMem |  1Mem | Used-Mem |
+-------------------------------------------------------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT                        |                  |      1 |        |      1 |00:00:00.01 |       0 |       |       |          |
+|   1 |  SORT AGGREGATE                         |                  |      1 |      1 |      1 |00:00:00.20 |    1663 |       |       |          |
+|*  2 |   HASH JOIN                             |                  |      1 |    159 |  27802 |00:00:00.17 |    1663 |  3057K|  1579K| 3812K (0)|
+|*  3 |    HASH JOIN                            |                  |      1 |   1655 |  27958 |00:00:00.11 |     194 |  1744K|  1744K| 1377K (0)|
+|   4 |     TABLE ACCESS BY INDEX ROWID BATCHED | MAP_VALUE        |      1 |     10 |     10 |00:00:00.01 |       2 |       |       |          |
+|*  5 |      INDEX RANGE SCAN                   | PK_MAP_VALUE     |      1 |     10 |     10 |00:00:00.01 |       1 |       |       |          |
+|*  6 |     HASH JOIN                           |                  |      1 |   5296 |  27958 |00:00:00.10 |     192 |  1695K|  1695K| 1016K (0)|
+|   7 |      TABLE ACCESS BY INDEX ROWID BATCHED| MAP_VALUE        |      1 |      6 |      6 |00:00:00.01 |       2 |       |       |          |
+|*  8 |       INDEX RANGE SCAN                  | PK_MAP_VALUE     |      1 |      6 |      6 |00:00:00.01 |       1 |       |       |          |
+|*  9 |      VIEW                               | V_LEGACY_PORT    |      1 |  28246 |  27958 |00:00:00.09 |     190 |       |       |          |
+|* 10 |       WINDOW SORT PUSHED RANK           |                  |      1 |  28246 |  27958 |00:00:00.06 |     190 |  3454K|   810K| 3070K (0)|
+|  11 |        TABLE ACCESS FULL                | LEGACY_PORT_STG  |      1 |  28246 |  28246 |00:00:00.01 |     190 |       |       |          |
+|  12 |    VIEW                                 | V_PORT_LOCATION  |      1 |    184K|    167K|00:00:00.49 |    1469 |       |       |          |
+|  13 |     UNION-ALL                           |                  |      1 |    184K|    167K|00:00:00.48 |    1469 |       |       |          |
+|* 14 |      HASH JOIN                          |                  |      1 |    167K|    164K|00:00:00.03 |     701 |  1281K|  1281K| 2742K (0)|
+|* 15 |       HASH JOIN                         |                  |      1 |   4095 |   3683 |00:00:00.01 |      73 |  1449K|  1449K| 1704K (0)|
+|  16 |        VIEW                             | index$_join$_016 |      1 |    299 |    299 |00:00:00.01 |       6 |       |       |          |
+|* 17 |         HASH JOIN                       |                  |      1 |        |    299 |00:00:00.01 |       6 |  1610K|  1610K| 1695K (0)|
+|  18 |          INDEX FAST FULL SCAN           | PK_DEVICE        |      1 |    299 |    299 |00:00:00.01 |       3 |       |       |          |
+|  19 |          INDEX FAST FULL SCAN           | UQ_DEVICE_HOST   |      1 |    299 |    299 |00:00:00.01 |       3 |       |       |          |
+|* 20 |        HASH JOIN                        |                  |      1 |   4095 |   3683 |00:00:00.01 |      67 |  1695K|  1695K| 1698K (0)|
+|  21 |         TABLE ACCESS FULL               | CARD             |      1 |   4095 |   4095 |00:00:00.01 |      52 |       |       |          |
+|* 22 |         TABLE ACCESS FULL               | SLOT             |      1 |   4859 |   4859 |00:00:00.01 |      15 |       |       |          |
+|  23 |       INDEX FAST FULL SCAN              | UQ_PORT_NUMBER   |      1 |    167K|    167K|00:00:00.01 |     628 |       |       |          |
+|* 24 |      HASH JOIN                          |                  |      1 |  16837 |   3256 |00:00:00.01 |     768 |  1222K|  1222K| 2702K (0)|
+|* 25 |       HASH JOIN                         |                  |      1 |    412 |    412 |00:00:00.01 |     140 |  1449K|  1449K| 1711K (0)|
+|  26 |        VIEW                             | index$_join$_027 |      1 |    299 |    299 |00:00:00.01 |       6 |       |       |          |
+|* 27 |         HASH JOIN                       |                  |      1 |        |    299 |00:00:00.01 |       6 |  1610K|  1610K| 1695K (0)|
+|  28 |          INDEX FAST FULL SCAN           | PK_DEVICE        |      1 |    299 |    299 |00:00:00.01 |       3 |       |       |          |
+|  29 |          INDEX FAST FULL SCAN           | UQ_DEVICE_HOST   |      1 |    299 |    299 |00:00:00.01 |       3 |       |       |          |
+|* 30 |        HASH JOIN                        |                  |      1 |    412 |    412 |00:00:00.01 |     134 |  1506K|  1506K| 1368K (0)|
+|* 31 |         HASH JOIN                       |                  |      1 |    412 |    412 |00:00:00.01 |     119 |  1573K|  1573K| 1379K (0)|
+|* 32 |          HASH JOIN                      |                  |      1 |    412 |    412 |00:00:00.01 |      67 |  1651K|  1651K| 1698K (0)|
+|* 33 |           TABLE ACCESS FULL             | SLOT             |      1 |    412 |    412 |00:00:00.01 |      15 |       |       |          |
+|  34 |           TABLE ACCESS FULL             | CARD             |      1 |   4095 |   4095 |00:00:00.01 |      52 |       |       |          |
+|  35 |          TABLE ACCESS FULL              | CARD             |      1 |   4095 |   4095 |00:00:00.01 |      52 |       |       |          |
+|* 36 |         TABLE ACCESS FULL               | SLOT             |      1 |   4859 |   4859 |00:00:00.01 |      15 |       |       |          |
+|  37 |       INDEX FAST FULL SCAN              | UQ_PORT_NUMBER   |      1 |    167K|    167K|00:00:00.01 |     628 |       |       |          |
+|  38 |  SORT AGGREGATE                         |                  |      1 |      1 |      1 |00:00:00.09 |    1981 |       |       |          |
+|* 39 |   HASH JOIN                             |                  |      1 |  30801 |  27802 |00:00:00.07 |    1981 |  1744K|  1744K| 1389K (0)|
+|  40 |    VIEW                                 | VW_NSO_1         |      1 |     50 |     50 |00:00:00.01 |     190 |       |       |          |
+|  41 |     SORT UNIQUE                         |                  |      1 |     50 |     50 |00:00:00.01 |     190 | 73728 | 73728 |          |
+|  42 |      TABLE ACCESS FULL                  | LEGACY_PORT_STG  |      1 |  28246 |  28246 |00:00:00.01 |     190 |       |       |          |
+|  43 |    VIEW                                 | V_PORT_LOCATION  |      1 |    184K|    167K|00:00:00.51 |    1791 |       |       |          |
+|  44 |     UNION-ALL                           |                  |      1 |    184K|    167K|00:00:00.49 |    1791 |       |       |          |
+|* 45 |      HASH JOIN                          |                  |      1 |    167K|    164K|00:00:00.04 |     862 |  1222K|  1222K| 4176K (0)|
+|* 46 |       HASH JOIN                         |                  |      1 |   4095 |   3683 |00:00:00.01 |      73 |  1449K|  1449K| 1669K (0)|
+|  47 |        VIEW                             | index$_join$_036 |      1 |    299 |    299 |00:00:00.01 |       6 |       |       |          |
+|* 48 |         HASH JOIN                       |                  |      1 |        |    299 |00:00:00.01 |       6 |  1610K|  1610K| 1695K (0)|
+|  49 |          INDEX FAST FULL SCAN           | PK_DEVICE        |      1 |    299 |    299 |00:00:00.01 |       3 |       |       |          |
+|  50 |          INDEX FAST FULL SCAN           | UQ_DEVICE_HOST   |      1 |    299 |    299 |00:00:00.01 |       3 |       |       |          |
+|* 51 |        HASH JOIN                        |                  |      1 |   4095 |   3683 |00:00:00.01 |      67 |  1695K|  1695K| 1698K (0)|
+|  52 |         TABLE ACCESS FULL               | CARD             |      1 |   4095 |   4095 |00:00:00.01 |      52 |       |       |          |
+|* 53 |         TABLE ACCESS FULL               | SLOT             |      1 |   4859 |   4859 |00:00:00.01 |      15 |       |       |          |
+|  54 |       TABLE ACCESS FULL                 | PORT             |      1 |    167K|    167K|00:00:00.02 |     789 |       |       |          |
+|* 55 |      HASH JOIN                          |                  |      1 |  16837 |   3256 |00:00:00.02 |     929 |  1162K|  1162K| 2741K (0)|
+|* 56 |       HASH JOIN                         |                  |      1 |    412 |    412 |00:00:00.01 |     140 |  1449K|  1449K| 1723K (0)|
+|  57 |        VIEW                             | index$_join$_047 |      1 |    299 |    299 |00:00:00.01 |       6 |       |       |          |
+|* 58 |         HASH JOIN                       |                  |      1 |        |    299 |00:00:00.01 |       6 |  1610K|  1610K| 1695K (0)|
+|  59 |          INDEX FAST FULL SCAN           | PK_DEVICE        |      1 |    299 |    299 |00:00:00.01 |       3 |       |       |          |
+|  60 |          INDEX FAST FULL SCAN           | UQ_DEVICE_HOST   |      1 |    299 |    299 |00:00:00.01 |       3 |       |       |          |
+|* 61 |        HASH JOIN                        |                  |      1 |    412 |    412 |00:00:00.01 |     134 |  1506K|  1506K| 1368K (0)|
+|* 62 |         HASH JOIN                       |                  |      1 |    412 |    412 |00:00:00.01 |     119 |  1573K|  1573K| 1379K (0)|
+|* 63 |          HASH JOIN                      |                  |      1 |    412 |    412 |00:00:00.01 |      67 |  1651K|  1651K| 1698K (0)|
+|* 64 |           TABLE ACCESS FULL             | SLOT             |      1 |    412 |    412 |00:00:00.01 |      15 |       |       |          |
+|  65 |           TABLE ACCESS FULL             | CARD             |      1 |   4095 |   4095 |00:00:00.01 |      52 |       |       |          |
+|  66 |          TABLE ACCESS FULL              | CARD             |      1 |   4095 |   4095 |00:00:00.01 |      52 |       |       |          |
+|* 67 |         TABLE ACCESS FULL               | SLOT             |      1 |   4859 |   4859 |00:00:00.01 |      15 |       |       |          |
+|  68 |       TABLE ACCESS FULL                 | PORT             |      1 |    167K|    167K|00:00:00.01 |     789 |       |       |          |
+|  69 |  FAST DUAL                              |                  |      1 |      1 |      1 |00:00:00.01 |       0 |       |       |          |
+-------------------------------------------------------------------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   2 - access("T"."HOSTNAME"="SRC"."HOST_NORM" AND "T"."PATH_NORM"="SRC"."PATH_NORM" AND "T"."PORT_NUMBER"="SRC"."PORT_NO")
+   3 - access("MT"."SOURCE_VALUE"=UPPER(TRIM("SRC"."PORT_TYPE")))
+   5 - access("MT"."DOMAIN"='PORT_TYPE')
+   6 - access("MST"."SOURCE_VALUE"=UPPER(TRIM("SRC"."PORT_STATUS")))
+   8 - access("MST"."DOMAIN"='PORT_STATUS')
+   9 - filter("SRC"."RN"=1)
+  10 - filter(ROW_NUMBER() OVER ( PARTITION BY LOWER(TRIM("P"."HOSTNAME")), REGEXP_REPLACE (TRIM("P"."SLOT_PATH"),'[.-]','/',<not
+              feasible>)
+  14 - access("C"."CARD_ID"="P"."CARD_ID")
+  15 - access("D"."DEVICE_ID"="S"."DEVICE_ID")
+  17 - access(ROWID=ROWID)
+  20 - access("S"."SLOT_ID"="C"."SLOT_ID")
+  22 - filter("S"."DEVICE_ID" IS NOT NULL)
+  24 - access("C"."CARD_ID"="P"."CARD_ID")
+  25 - access("D"."DEVICE_ID"="PS"."DEVICE_ID")
+  27 - access(ROWID=ROWID)
+  30 - access("PS"."SLOT_ID"="PC"."SLOT_ID")
+  31 - access("PC"."CARD_ID"="S"."PARENT_CARD_ID")
+  32 - access("S"."SLOT_ID"="C"."SLOT_ID")
+  33 - filter("S"."PARENT_CARD_ID" IS NOT NULL)
+  36 - filter("PS"."DEVICE_ID" IS NOT NULL)
+  39 - access("HOSTNAME"="HOST_NORM")
+  45 - access("C"."CARD_ID"="P"."CARD_ID")
+  46 - access("D"."DEVICE_ID"="S"."DEVICE_ID")
+  48 - access(ROWID=ROWID)
+  51 - access("S"."SLOT_ID"="C"."SLOT_ID")
+  53 - filter("S"."DEVICE_ID" IS NOT NULL)
+  55 - access("C"."CARD_ID"="P"."CARD_ID")
+  56 - access("D"."DEVICE_ID"="PS"."DEVICE_ID")
+  58 - access(ROWID=ROWID)
+  61 - access("PS"."SLOT_ID"="PC"."SLOT_ID")
+  62 - access("PC"."CARD_ID"="S"."PARENT_CARD_ID")
+  63 - access("S"."SLOT_ID"="C"."SLOT_ID")
+  64 - filter("S"."PARENT_CARD_ID" IS NOT NULL)
+  67 - filter("PS"."DEVICE_ID" IS NOT NULL)
+
+Note
+-----
+   - this is an adaptive plan
+
