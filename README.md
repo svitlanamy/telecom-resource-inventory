@@ -81,7 +81,7 @@ The last script checks that every source row was either loaded or rejected with 
 | Cards | 685 | 670 | 15 | PASS |
 | Ports | 27,798 | 27,642 | 156 | PASS |
 
-It also compares port types and statuses with the export (0 mismatches) and matches a checksum of all loaded ports. The migration can be run again: it replaces its previous load.
+It also compares the content of cards and ports with the export (0 mismatches) and matches a checksum of all loaded ports. Run it right after the migration, because later orders change port statuses. The migration can be run again: it replaces its previous load.
 
 **Known limits:** the export has no service data, so migrated ports can be `In-Service` with no service assigned. It has no install dates either, so migrated cards get the date of the load.
 

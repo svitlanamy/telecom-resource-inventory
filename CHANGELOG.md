@@ -26,6 +26,15 @@ Improvements to the project, newest first. The reasons behind the bigger choices
 **Changed**
 - The primary keys of orders and customers are now the source system's numbers, such as `RO.010.000.000` and `CA.000.001.000`.
 
+### Migration checks
+
+**Added**
+- The reconciliation compares the type, model, serial number and status of every loaded card with the export: 0 mismatches.
+
+**Changed**
+- The checksum check prints the full numbers and `PASS` or `FAIL`.
+- `v_port_location` is created in `02_migrate_inventory.sql`, because later sections use it too.
+
 ### Documentation
 
 **Added**

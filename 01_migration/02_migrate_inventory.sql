@@ -105,6 +105,23 @@ where  card_status <> 'Not Available'
 and    (parent_status is null or parent_status <> 'Not Available');
 
 -- ---------------------------------------------------------------------
+-- Address book for ports: every port with its hostname, card path and a readable name.
+-- The card's address comes from v_card_location.
+-- port_name: type, slot, sub-slot if any, then port number, e.g. 10GE 1/0/2
+--            (unique within a device, not across the network)
+-- ---------------------------------------------------------------------
+create or replace view v_port_location as
+select p.port_id,
+       cl.hostname,
+       cl.card_path,
+       p.port_type || ' ' || cl.card_path || '/' || p.port_number as port_name,
+       p.port_number,
+       p.port_type,
+       p.status
+from   port p
+join   v_card_location cl on cl.card_id = p.card_id;
+
+-- ---------------------------------------------------------------------
 -- The migration procedure
 -- ---------------------------------------------------------------------
 create or replace procedure migrate_legacy_inventory as

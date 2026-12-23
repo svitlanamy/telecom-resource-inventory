@@ -117,7 +117,7 @@ document.getElementById('flow').innerHTML=`<defs>${['soft','cusink','netink'].ma
  node(300,350,230,96,'net','dict_map_src_target_value','',['33 values: translates vendors,','device roles, statuses, port types'])+
  node(300,628,230,34,'soft','older duplicates','286 skipped')+
  G.map(([t,a,e,y])=>node(640,y,260,50,'net',t,f(a)+' loaded',0,1)+node(640,y+50+(t=='port'?0:0),260,34,'cus','err$_'+t,f(e)+' rejected')).join('')+
- node(985,218,225,174,'ord','Reconciliation','PASS',['Devices, cards and ports:','source = loaded + rejected','Ports, against the clean view:','types and statuses match,','checksums match,','missing ports are listed'])+
+ node(985,218,225,174,'ord','Reconciliation','PASS',['Devices, cards and ports:','source = loaded + rejected','Cards and ports:','values match the clean views','Ports: checksums match,','missing ports are listed'])+
  `<text class="l" x="770" y="428" text-anchor="middle">v_card_location finds the card for each port</text><text class="l" x="924" y="455" text-anchor="middle">card_id</text>`;
 // daily loads: five columns, one lane per file
 const X=[10,263,516,769,1020],nd=(i,y,h,c,t,sub,fill)=>node(X[i],y,[205,205,205,220,190][i],h,c,t,'',sub,fill).replace('font-size:16px','font-size:15px');
