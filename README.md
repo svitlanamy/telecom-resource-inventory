@@ -46,6 +46,7 @@ See [docs/data_model.md](docs/data_model.md) for the tables and rules. All three
 | `03_orders_etl/load_customers.py` | ETL in pandas: cleans and checks new customers, then loads them |
 | `03_orders_etl/load_orders.py` | The same for `NEW` and `DISCONNECT` orders; also checks the customer and the service |
 | `03_orders_etl/pkg_service_provisioning.sql` | Package that reserves a port, connects the service and disconnects it |
+| `04_reports/free_ports_by_site.sql` | Report: how many ports each site can still sell |
 | `docs/data_model.md` | Data model description and diagrams |
 | `docs/decisions.md` | Design decisions and the reasons for them |
 | `docs/diagrams.html`, `docs/images/` | Table and data flow diagrams |
@@ -165,3 +166,22 @@ commit;
 A loaded file moves to an `archive` folder with the load time in its name, such as `ports_2026-12-22_23122026_153000.csv`. To get the sample files back, run `git restore 02_discovery_feed/scans 03_orders_etl/incoming`.
 
 </details>
+
+## Report: free ports by site
+
+The view `v_free_ports_by_site` shows how many ports each site can still sell. It uses the same rules as `reserve_port`, so a free port on a faulty card counts as broken, not free.
+
+After section 01, run in SQL*Plus:
+
+```
+@04_reports/free_ports_by_site.sql
+```
+
+It lists the 10 sites with the smallest share of free ports for each port type. The first two of each, right after the migration:
+
+| Port type | Site | Total | Used | Broken | Free | Free % |
+| --- | --- | --- | --- | --- | --- | --- |
+| 10GE | SITE-103 | 60 | 40 | 8 | 12 | 20.0 |
+| 10GE | SITE-102 | 40 | 27 | 0 | 13 | 32.5 |
+| VDSL2 | SITE-043 | 2,688 | 1,770 | 4 | 914 | 34.0 |
+| VDSL2 | SITE-019 | 2,688 | 1,764 | 5 | 919 | 34.2 |

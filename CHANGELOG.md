@@ -26,6 +26,11 @@ Improvements to the project, newest first. The reasons behind the bigger choices
 **Changed**
 - The primary keys of orders and customers are now the source system's numbers, such as `RO.010.000.000` and `CA.000.001.000`.
 
+### Reports
+
+**Added**
+- `v_free_ports_by_site`: total, used, broken and free ports for each site and port type, with the same rules as `reserve_port`. The report lists the 10 sites with the smallest share of free ports.
+
 ### Migration checks
 
 **Added**
