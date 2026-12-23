@@ -14,5 +14,6 @@
 Thumbs.db
 desktop.ini
 
-# Claude's drafts, kept on this computer only
+# Claude's notes and drafts, kept on this computer only
+/CLAUDE.md
 claude_drafts/
