@@ -18,240 +18,240 @@
 --   * a duplicate card serial number                  -> card rejected
 --   * ports exported for a slot that has no card      -> ports rejected
 -- =====================================================================
-SET SERVEROUTPUT ON
+set serveroutput on
 
-BEGIN
-  FOR t IN (SELECT table_name FROM user_tables
-            WHERE table_name IN ('LEGACY_CARD_STG', 'LEGACY_PORT_STG', 'MAP_VALUE')) LOOP
-    EXECUTE IMMEDIATE 'DROP TABLE ' || t.table_name || ' PURGE';
-  END LOOP;
-END;
+begin
+  for t in (select table_name from user_tables
+            where table_name in ('LEGACY_CARD_STG', 'LEGACY_PORT_STG', 'MAP_VALUE')) loop
+    execute immediate 'drop table ' || t.table_name || ' purge';
+  end loop;
+end;
 /
 
-CREATE TABLE legacy_card_stg (
-  extract_id     NUMBER        NOT NULL,
-  extracted_at   TIMESTAMP     NOT NULL,
-  site           VARCHAR2(30),
-  hostname       VARCHAR2(100),
-  vendor         VARCHAR2(50),
-  device_model   VARCHAR2(100),
-  device_type    VARCHAR2(30),    -- legacy names: DSLAM, MSAN, BNG, PE
-  slot_path      VARCHAR2(20),    -- '5' = slot 5; '2/1' = sub-slot 1 of the card in slot 2
-  card_type      VARCHAR2(30),
-  card_model     VARCHAR2(100),
-  serial_number  VARCHAR2(50),
-  card_status    VARCHAR2(20)
+create table legacy_card_stg (
+  extract_id     number        not null,
+  extracted_at   timestamp     not null,
+  site           varchar2(30),
+  hostname       varchar2(100),
+  vendor         varchar2(50),
+  device_model   varchar2(100),
+  device_type    varchar2(30),    -- legacy names: DSLAM, MSAN, BNG, PE
+  slot_path      varchar2(20),    -- '5' = slot 5; '2/1' = sub-slot 1 of the card in slot 2
+  card_type      varchar2(30),
+  card_model     varchar2(100),
+  serial_number  varchar2(50),
+  card_status    varchar2(20)
 );
 
-CREATE TABLE legacy_port_stg (
-  extract_id     NUMBER        NOT NULL,
-  extracted_at   TIMESTAMP     NOT NULL,
-  hostname       VARCHAR2(100),
-  slot_path      VARCHAR2(20),
-  port_number    VARCHAR2(10),    -- text in the export, sometimes 'P12'
-  port_type      VARCHAR2(20),
-  port_status    VARCHAR2(20)
+create table legacy_port_stg (
+  extract_id     number        not null,
+  extracted_at   timestamp     not null,
+  hostname       varchar2(100),
+  slot_path      varchar2(20),
+  port_number    varchar2(10),    -- text in the export, sometimes 'P12'
+  port_type      varchar2(20),
+  port_status    varchar2(20)
 );
 
 -- ---------------------------------------------------------------------
 -- Mapping table: legacy text values -> target values
 -- (source_value is stored in upper case; the migration compares UPPER(TRIM(x)))
 -- ---------------------------------------------------------------------
-CREATE TABLE map_value (
-  domain        VARCHAR2(30) NOT NULL,
-  source_value  VARCHAR2(50) NOT NULL,
-  target_value  VARCHAR2(50) NOT NULL,
-  CONSTRAINT pk_map_value PRIMARY KEY (domain, source_value)
+create table map_value (
+  domain        varchar2(30) not null,
+  source_value  varchar2(50) not null,
+  target_value  varchar2(50) not null,
+  constraint pk_map_value primary key (domain, source_value)
 );
 
-INSERT INTO map_value
-SELECT 'VENDOR', 'ALU',                 'Alcatel-Lucent' FROM dual UNION ALL
-SELECT 'VENDOR', 'ALCATEL LUCENT',      'Alcatel-Lucent' FROM dual UNION ALL
-SELECT 'VENDOR', 'ALCATEL-LUCENT',      'Alcatel-Lucent' FROM dual UNION ALL
-SELECT 'VENDOR', 'HUAWEI',              'Huawei'         FROM dual UNION ALL
-SELECT 'VENDOR', 'HUAWEI TECHNOLOGIES', 'Huawei'         FROM dual UNION ALL
-SELECT 'VENDOR', 'CISCO',               'Cisco'          FROM dual UNION ALL
-SELECT 'VENDOR', 'CISCO SYSTEMS',       'Cisco'          FROM dual UNION ALL
-SELECT 'VENDOR', 'JUNIPER',             'Juniper'        FROM dual UNION ALL
-SELECT 'VENDOR', 'JUNIPER NETWORKS',    'Juniper'        FROM dual UNION ALL
-SELECT 'DEVICE_ROLE', 'DSLAM', 'COPPER_ACCESS_NODE'      FROM dual UNION ALL
-SELECT 'DEVICE_ROLE', 'MSAN',  'COPPER_ACCESS_NODE'      FROM dual UNION ALL
-SELECT 'DEVICE_ROLE', 'BNG',   'EDGE_CONCENTRATOR'       FROM dual UNION ALL
-SELECT 'DEVICE_ROLE', 'PE',    'EDGE_CONCENTRATOR'       FROM dual UNION ALL
-SELECT 'CARD_STATUS', 'IS',          'IN_SERVICE'        FROM dual UNION ALL
-SELECT 'CARD_STATUS', 'IN SERVICE',  'IN_SERVICE'        FROM dual UNION ALL
-SELECT 'CARD_STATUS', 'IN-SERVICE',  'IN_SERVICE'        FROM dual UNION ALL
-SELECT 'CARD_STATUS', 'FLT',         'FAULTY'            FROM dual UNION ALL
-SELECT 'PORT_STATUS', 'FREE',  'FREE'                    FROM dual UNION ALL
-SELECT 'PORT_STATUS', 'IDLE',  'FREE'                    FROM dual UNION ALL
-SELECT 'PORT_STATUS', 'USED',  'IN_USE'                  FROM dual UNION ALL
-SELECT 'PORT_STATUS', 'BUSY',  'IN_USE'                  FROM dual UNION ALL
-SELECT 'PORT_STATUS', 'RES',   'RESERVED'                FROM dual UNION ALL
-SELECT 'PORT_STATUS', 'FLT',   'FAULTY'                  FROM dual UNION ALL
-SELECT 'PORT_TYPE', 'VDSL',    'VDSL2'                   FROM dual UNION ALL
-SELECT 'PORT_TYPE', 'VDSL2',   'VDSL2'                   FROM dual UNION ALL
-SELECT 'PORT_TYPE', 'VDSL-2',  'VDSL2'                   FROM dual UNION ALL
-SELECT 'PORT_TYPE', 'GE',      '1GE'                     FROM dual UNION ALL
-SELECT 'PORT_TYPE', '1G',      '1GE'                     FROM dual UNION ALL
-SELECT 'PORT_TYPE', '10G',     '10GE'                    FROM dual UNION ALL
-SELECT 'PORT_TYPE', '10GE',    '10GE'                    FROM dual UNION ALL
-SELECT 'PORT_TYPE', 'XGE',     '10GE'                    FROM dual UNION ALL
-SELECT 'PORT_TYPE', '100G',    '100GE'                   FROM dual UNION ALL
-SELECT 'PORT_TYPE', '100GE',   '100GE'                   FROM dual;
-COMMIT;
+insert into map_value
+select 'VENDOR', 'ALU',                 'Alcatel-Lucent' from dual union all
+select 'VENDOR', 'ALCATEL LUCENT',      'Alcatel-Lucent' from dual union all
+select 'VENDOR', 'ALCATEL-LUCENT',      'Alcatel-Lucent' from dual union all
+select 'VENDOR', 'HUAWEI',              'Huawei'         from dual union all
+select 'VENDOR', 'HUAWEI TECHNOLOGIES', 'Huawei'         from dual union all
+select 'VENDOR', 'CISCO',               'Cisco'          from dual union all
+select 'VENDOR', 'CISCO SYSTEMS',       'Cisco'          from dual union all
+select 'VENDOR', 'JUNIPER',             'Juniper'        from dual union all
+select 'VENDOR', 'JUNIPER NETWORKS',    'Juniper'        from dual union all
+select 'DEVICE_ROLE', 'DSLAM', 'COPPER_ACCESS_NODE'      from dual union all
+select 'DEVICE_ROLE', 'MSAN',  'COPPER_ACCESS_NODE'      from dual union all
+select 'DEVICE_ROLE', 'BNG',   'EDGE_CONCENTRATOR'       from dual union all
+select 'DEVICE_ROLE', 'PE',    'EDGE_CONCENTRATOR'       from dual union all
+select 'CARD_STATUS', 'IS',          'IN_SERVICE'        from dual union all
+select 'CARD_STATUS', 'IN SERVICE',  'IN_SERVICE'        from dual union all
+select 'CARD_STATUS', 'IN-SERVICE',  'IN_SERVICE'        from dual union all
+select 'CARD_STATUS', 'FLT',         'FAULTY'            from dual union all
+select 'PORT_STATUS', 'FREE',  'FREE'                    from dual union all
+select 'PORT_STATUS', 'IDLE',  'FREE'                    from dual union all
+select 'PORT_STATUS', 'USED',  'IN_USE'                  from dual union all
+select 'PORT_STATUS', 'BUSY',  'IN_USE'                  from dual union all
+select 'PORT_STATUS', 'RES',   'RESERVED'                from dual union all
+select 'PORT_STATUS', 'FLT',   'FAULTY'                  from dual union all
+select 'PORT_TYPE', 'VDSL',    'VDSL2'                   from dual union all
+select 'PORT_TYPE', 'VDSL2',   'VDSL2'                   from dual union all
+select 'PORT_TYPE', 'VDSL-2',  'VDSL2'                   from dual union all
+select 'PORT_TYPE', 'GE',      '1GE'                     from dual union all
+select 'PORT_TYPE', '1G',      '1GE'                     from dual union all
+select 'PORT_TYPE', '10G',     '10GE'                    from dual union all
+select 'PORT_TYPE', '10GE',    '10GE'                    from dual union all
+select 'PORT_TYPE', 'XGE',     '10GE'                    from dual union all
+select 'PORT_TYPE', '100G',    '100GE'                   from dual union all
+select 'PORT_TYPE', '100GE',   '100GE'                   from dual;
+commit;
 
 -- ---------------------------------------------------------------------
 -- Generate the export
 -- ---------------------------------------------------------------------
-DECLARE
-  g_serial   PLS_INTEGER := 0;
-  g_port_seq PLS_INTEGER := 0;
-  v_site     VARCHAR2(20);
-  v_host     VARCHAR2(100);
-  v_vendor   VARCHAR2(50);
-  c_ts1      CONSTANT TIMESTAMP := TIMESTAMP '2026-11-30 22:00:00';
-  c_ts2      CONSTANT TIMESTAMP := TIMESTAMP '2026-12-01 06:00:00';
+declare
+  g_serial   pls_integer := 0;
+  g_port_seq pls_integer := 0;
+  v_site     varchar2(20);
+  v_host     varchar2(100);
+  v_vendor   varchar2(50);
+  c_ts1      constant timestamp := timestamp '2026-11-30 22:00:00';
+  c_ts2      constant timestamp := timestamp '2026-12-01 06:00:00';
 
-  TYPE t_numbers IS TABLE OF PLS_INTEGER;
-  c_huawei_service_slots CONSTANT t_numbers :=
+  type t_numbers is table of pls_integer;
+  c_huawei_service_slots constant t_numbers :=
     t_numbers(1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13, 14, 15, 16, 17, 18, 19);
 
   -- Nested path in one of three legacy formats: 2/1, 2.1 or 2-1
-  FUNCTION nested_path (p_slot PLS_INTEGER, p_sub PLS_INTEGER) RETURN VARCHAR2 IS
-  BEGIN
-    RETURN p_slot || CASE MOD(p_slot, 3) WHEN 0 THEN '/' WHEN 1 THEN '.' ELSE '-' END || p_sub;
-  END;
+  function nested_path (p_slot pls_integer, p_sub pls_integer) return varchar2 is
+  begin
+    return p_slot || case mod(p_slot, 3) when 0 then '/' when 1 then '.' else '-' end || p_sub;
+  end;
 
-  PROCEDURE add_card (p_dev_model VARCHAR2, p_dev_type VARCHAR2, p_path VARCHAR2,
-                      p_card_type VARCHAR2, p_card_model VARCHAR2,
-                      p_serial VARCHAR2 DEFAULT NULL) IS
-  BEGIN
+  procedure add_card (p_dev_model varchar2, p_dev_type varchar2, p_path varchar2,
+                      p_card_type varchar2, p_card_model varchar2,
+                      p_serial varchar2 default null) is
+  begin
     g_serial := g_serial + 1;
-    INSERT INTO legacy_card_stg
+    insert into legacy_card_stg
       (extract_id, extracted_at, site, hostname, vendor, device_model, device_type,
        slot_path, card_type, card_model, serial_number, card_status)
-    VALUES
+    values
       (1, c_ts1, v_site, v_host, v_vendor, p_dev_model, p_dev_type,
        p_path, p_card_type, p_card_model,
-       NVL(p_serial, 'LG' || LPAD(g_serial, 8, '0')),
-       CASE WHEN MOD(g_serial, 50) = 0 THEN 'FLT'
-            ELSE CASE MOD(g_serial, 3) WHEN 0 THEN 'IS' WHEN 1 THEN 'In Service' ELSE 'in-service' END
-       END);
-  END;
+       nvl(p_serial, 'LG' || lpad(g_serial, 8, '0')),
+       case when mod(g_serial, 50) = 0 then 'FLT'
+            else case mod(g_serial, 3) when 0 then 'IS' when 1 then 'In Service' else 'in-service' end
+       end);
+  end;
 
   -- Ports in mixed text formats; about 1 in 97 ports also appears in a newer extract
-  PROCEDURE add_ports (p_path VARCHAR2, p_count PLS_INTEGER, p_kind VARCHAR2) IS
-    v_type   VARCHAR2(20);
-    v_status VARCHAR2(20);
-    v_bucket PLS_INTEGER;   -- 0-99, decides the port status
-  BEGIN
-    FOR i IN 1 .. p_count LOOP
+  procedure add_ports (p_path varchar2, p_count pls_integer, p_kind varchar2) is
+    v_type   varchar2(20);
+    v_status varchar2(20);
+    v_bucket pls_integer;   -- 0-99, decides the port status
+  begin
+    for i in 1 .. p_count loop
       g_port_seq := g_port_seq + 1;
-      v_type := CASE p_kind
-                  WHEN 'VDSL2' THEN CASE MOD(i, 3) WHEN 0 THEN 'VDSL' WHEN 1 THEN 'vdsl2' ELSE 'VDSL-2' END
-                  WHEN '1GE'   THEN CASE MOD(i, 2) WHEN 0 THEN 'GE'   ELSE '1G' END
-                  WHEN '10GE'  THEN CASE MOD(i, 3) WHEN 0 THEN '10G'  WHEN 1 THEN '10GE' ELSE 'XGE' END
-                  ELSE              CASE MOD(i, 2) WHEN 0 THEN '100G' ELSE '100GE' END
-                END;
+      v_type := case p_kind
+                  when 'VDSL2' then case mod(i, 3) when 0 then 'VDSL' when 1 then 'vdsl2' else 'VDSL-2' end
+                  when '1GE'   then case mod(i, 2) when 0 then 'GE'   else '1G' end
+                  when '10GE'  then case mod(i, 3) when 0 then '10G'  when 1 then '10GE' else 'XGE' end
+                  else              case mod(i, 2) when 0 then '100G' else '100GE' end
+                end;
       -- ORA_HASH works only in SQL, not directly in PL/SQL
-      SELECT MOD(ORA_HASH(g_port_seq), 100) INTO v_bucket FROM dual;
-      v_status := CASE
-                    WHEN v_bucket < 55 THEN CASE MOD(i, 2) WHEN 0 THEN 'used' ELSE 'BUSY' END
-                    WHEN v_bucket < 57 THEN 'res'
-                    WHEN v_bucket < 58 THEN 'flt'
-                    ELSE CASE MOD(i, 2) WHEN 0 THEN 'free' ELSE 'Idle' END
-                  END;
-      INSERT INTO legacy_port_stg (extract_id, extracted_at, hostname, slot_path, port_number, port_type, port_status)
-      VALUES (1, c_ts1, v_host, p_path,
-              CASE WHEN MOD(i, 10) = 0 THEN 'P' || i ELSE TO_CHAR(i) END,
+      select mod(ora_hash(g_port_seq), 100) into v_bucket from dual;
+      v_status := case
+                    when v_bucket < 55 then case mod(i, 2) when 0 then 'used' else 'BUSY' end
+                    when v_bucket < 57 then 'res'
+                    when v_bucket < 58 then 'flt'
+                    else case mod(i, 2) when 0 then 'free' else 'Idle' end
+                  end;
+      insert into legacy_port_stg (extract_id, extracted_at, hostname, slot_path, port_number, port_type, port_status)
+      values (1, c_ts1, v_host, p_path,
+              case when mod(i, 10) = 0 then 'P' || i else to_char(i) end,
               v_type, v_status);
-      IF MOD(g_port_seq, 97) = 0 THEN   -- newer extract: the port changed status
-        INSERT INTO legacy_port_stg (extract_id, extracted_at, hostname, slot_path, port_number, port_type, port_status)
-        VALUES (2, c_ts2, v_host, p_path, TO_CHAR(i), v_type,
-                CASE WHEN v_status IN ('used', 'BUSY') THEN 'free' ELSE 'used' END);
-      END IF;
-    END LOOP;
-  END;
+      if mod(g_port_seq, 97) = 0 then   -- newer extract: the port changed status
+        insert into legacy_port_stg (extract_id, extracted_at, hostname, slot_path, port_number, port_type, port_status)
+        values (2, c_ts2, v_host, p_path, to_char(i), v_type,
+                case when v_status in ('used', 'BUSY') then 'free' else 'used' end);
+      end if;
+    end loop;
+  end;
 
-BEGIN
-  FOR s IN 101 .. 110 LOOP
+begin
+  for s in 101 .. 110 loop
     v_site := 'SITE-' || s;
 
     -- Two Alcatel-Lucent DSLAMs
-    FOR n IN 1 .. 2 LOOP
+    for n in 1 .. 2 loop
       v_host   := '  CAN-S' || s || '-0' || n || ' ';
-      v_vendor := CASE MOD(s + n, 3) WHEN 0 THEN 'ALU' WHEN 1 THEN 'Alcatel Lucent' ELSE 'Alcatel-Lucent' END;
-      FOR sl IN 1 .. 2 LOOP
-        add_card('7302 ISAM FD', 'DSLAM', TO_CHAR(sl), 'CONTROLLER', 'NT control card 4x1GE');
-        add_ports(TO_CHAR(sl), 4, '1GE');
-      END LOOP;
-      FOR sl IN 3 .. 14 LOOP
-        add_card('7302 ISAM FD', 'DSLAM', TO_CHAR(sl), 'LINE_CARD', '48-port VDSL2 line card');
-        add_ports(TO_CHAR(sl), 48, 'VDSL2');
-      END LOOP;
+      v_vendor := case mod(s + n, 3) when 0 then 'ALU' when 1 then 'Alcatel Lucent' else 'Alcatel-Lucent' end;
+      for sl in 1 .. 2 loop
+        add_card('7302 ISAM FD', 'DSLAM', to_char(sl), 'CONTROLLER', 'NT control card 4x1GE');
+        add_ports(to_char(sl), 4, '1GE');
+      end loop;
+      for sl in 3 .. 14 loop
+        add_card('7302 ISAM FD', 'DSLAM', to_char(sl), 'LINE_CARD', '48-port VDSL2 line card');
+        add_ports(to_char(sl), 48, 'VDSL2');
+      end loop;
       -- Problem: ports exported for slot 20, where no card is installed
-      IF s = 105 AND n = 1 THEN
+      if s = 105 and n = 1 then
         add_ports('20', 48, 'VDSL2');
-      END IF;
-    END LOOP;
+      end if;
+    end loop;
 
     -- Two Huawei MSANs
-    FOR n IN 3 .. 4 LOOP
+    for n in 3 .. 4 loop
       v_host   := 'CAN-S' || s || '-0' || n;
-      v_vendor := CASE MOD(s, 2) WHEN 0 THEN 'HUAWEI' ELSE 'Huawei Technologies' END;
-      FOR sl IN 9 .. 10 LOOP
-        add_card('MA5800-X17', 'MSAN', TO_CHAR(sl), 'CONTROLLER', 'MPLA control board 8x10GE');
-        add_ports(TO_CHAR(sl), 8, '10GE');
-      END LOOP;
-      FOR i IN 1 .. 12 LOOP
-        IF s = 103 AND n = 3 AND i = 5 THEN
+      v_vendor := case mod(s, 2) when 0 then 'HUAWEI' else 'Huawei Technologies' end;
+      for sl in 9 .. 10 loop
+        add_card('MA5800-X17', 'MSAN', to_char(sl), 'CONTROLLER', 'MPLA control board 8x10GE');
+        add_ports(to_char(sl), 8, '10GE');
+      end loop;
+      for i in 1 .. 12 loop
+        if s = 103 and n = 3 and i = 5 then
           -- Problem: same serial number as the previous card (data entry error)
-          add_card('MA5800-X17', 'MSAN', TO_CHAR(c_huawei_service_slots(i)), 'LINE_CARD',
-                   'VDSL2 board 64 lines', 'LG' || LPAD(g_serial, 8, '0'));
-        ELSE
-          add_card('MA5800-X17', 'MSAN', TO_CHAR(c_huawei_service_slots(i)), 'LINE_CARD',
+          add_card('MA5800-X17', 'MSAN', to_char(c_huawei_service_slots(i)), 'LINE_CARD',
+                   'VDSL2 board 64 lines', 'LG' || lpad(g_serial, 8, '0'));
+        else
+          add_card('MA5800-X17', 'MSAN', to_char(c_huawei_service_slots(i)), 'LINE_CARD',
                    'VDSL2 board 64 lines');
-        END IF;
-        add_ports(TO_CHAR(c_huawei_service_slots(i)), 64, 'VDSL2');
-      END LOOP;
-    END LOOP;
+        end if;
+        add_ports(to_char(c_huawei_service_slots(i)), 64, 'VDSL2');
+      end loop;
+    end loop;
 
     -- One edge concentrator, with modules in sub-slots
     v_host := 'EDGE-S' || s || '-01';
-    IF MOD(s, 2) = 1 THEN
-      v_vendor := CASE MOD(s, 4) WHEN 1 THEN 'Cisco Systems' ELSE 'CISCO' END;
-      FOR sl IN 10 .. 11 LOOP
-        add_card('ASR 9006', 'BNG', TO_CHAR(sl), 'CONTROLLER', 'Route switch processor');
-      END LOOP;
-      FOR sl IN 0 .. 2 LOOP
-        add_card('ASR 9006', 'BNG', TO_CHAR(sl), 'LINE_CARD', 'A9K-MOD400 modular line card');
+    if mod(s, 2) = 1 then
+      v_vendor := case mod(s, 4) when 1 then 'Cisco Systems' else 'CISCO' end;
+      for sl in 10 .. 11 loop
+        add_card('ASR 9006', 'BNG', to_char(sl), 'CONTROLLER', 'Route switch processor');
+      end loop;
+      for sl in 0 .. 2 loop
+        add_card('ASR 9006', 'BNG', to_char(sl), 'LINE_CARD', 'A9K-MOD400 modular line card');
         add_card('ASR 9006', 'BNG', nested_path(sl, 0), 'MODULE', 'A9K-MPA-20X10GE');
         add_ports(nested_path(sl, 0), 20, '10GE');
         add_card('ASR 9006', 'BNG', nested_path(sl, 1), 'MODULE', 'A9K-MPA-2X100GE');
         add_ports(nested_path(sl, 1), 2, '100GE');
-      END LOOP;
-    ELSE
+      end loop;
+    else
       -- Problem: vendor typo on one device that has no mapping
-      v_vendor := CASE WHEN s = 108 THEN 'Junpier' ELSE 'Juniper Networks' END;
-      FOR sl IN 10 .. 11 LOOP
-        add_card('MX480', 'PE', TO_CHAR(sl), 'CONTROLLER', 'Switch control board');
-      END LOOP;
-      FOR sl IN 0 .. 3 LOOP
-        add_card('MX480', 'PE', TO_CHAR(sl), 'LINE_CARD', 'MPC modular port concentrator');
+      v_vendor := case when s = 108 then 'Junpier' else 'Juniper Networks' end;
+      for sl in 10 .. 11 loop
+        add_card('MX480', 'PE', to_char(sl), 'CONTROLLER', 'Switch control board');
+      end loop;
+      for sl in 0 .. 3 loop
+        add_card('MX480', 'PE', to_char(sl), 'LINE_CARD', 'MPC modular port concentrator');
         add_card('MX480', 'PE', nested_path(sl, 0), 'MODULE', 'MIC 10x10GE');
         add_ports(nested_path(sl, 0), 10, '10GE');
         add_card('MX480', 'PE', nested_path(sl, 1), 'MODULE', 'MIC 1x100GE');
         add_ports(nested_path(sl, 1), 1, '100GE');
-      END LOOP;
-    END IF;
-  END LOOP;
+      end loop;
+    end if;
+  end loop;
 
-  COMMIT;
-  DBMS_OUTPUT.PUT_LINE('Legacy export created: ' || g_serial || ' card rows, '
+  commit;
+  dbms_output.put_line('Legacy export created: ' || g_serial || ' card rows, '
                        || g_port_seq || ' ports (plus duplicate rows)');
-END;
+end;
 /
 
-SELECT 'legacy_card_stg' AS table_name, COUNT(*) AS row_count FROM legacy_card_stg
-UNION ALL
-SELECT 'legacy_port_stg', COUNT(*) FROM legacy_port_stg;
+select 'legacy_card_stg' as table_name, count(*) as row_count from legacy_card_stg
+union all
+select 'legacy_port_stg', count(*) from legacy_port_stg;

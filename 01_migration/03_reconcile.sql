@@ -10,97 +10,97 @@
 -- port_name: type, slot, sub-slot if any, then port number, e.g. 10GE 1/0/2
 --            (unique within a device, not across the network)
 -- ---------------------------------------------------------------------
-CREATE OR REPLACE VIEW v_port_location AS
-SELECT p.port_id,
+create or replace view v_port_location as
+select p.port_id,
        cl.hostname,
        cl.card_path,
-       p.port_type || ' ' || cl.card_path || '/' || p.port_number AS port_name,
+       p.port_type || ' ' || cl.card_path || '/' || p.port_number as port_name,
        p.port_number,
        p.port_type,
        p.status
-FROM   port p
-JOIN   v_card_location cl ON cl.card_id = p.card_id;
+from   port p
+join   v_card_location cl on cl.card_id = p.card_id;
 
 -- ---------------------------------------------------------------------
 -- 1. Counts: source = loaded + rejected, for devices, cards and ports
 -- ---------------------------------------------------------------------
-WITH
-src_dev AS (SELECT COUNT(DISTINCT host_norm) AS n FROM v_legacy_card),
-tgt_dev AS (SELECT COUNT(*) AS n FROM device
-            WHERE hostname IN (SELECT host_norm FROM v_legacy_card)),
-err_dev AS (SELECT COUNT(*) AS n FROM err$_device WHERE ora_err_tag$ = 'LEGACY_MIGRATION'),
-src_card AS (SELECT COUNT(*) AS n FROM v_legacy_card WHERE rn = 1),
-tgt_card AS (SELECT COUNT(*) AS n FROM card
-             WHERE serial_number IN (SELECT TRIM(serial_number) FROM legacy_card_stg)),
-err_card AS (SELECT COUNT(*) AS n FROM err$_card WHERE ora_err_tag$ = 'LEGACY_MIGRATION'),
-src_port AS (SELECT COUNT(*) AS n FROM v_legacy_port WHERE rn = 1),
-tgt_port AS (SELECT COUNT(*) AS n FROM v_port_location
-             WHERE hostname IN (SELECT host_norm FROM v_legacy_port)),
-err_port AS (SELECT COUNT(*) AS n FROM err$_port WHERE ora_err_tag$ = 'LEGACY_MIGRATION')
-SELECT 'device' AS entity, s.n AS source, t.n AS loaded, e.n AS rejected,
-       s.n - t.n - e.n AS difference,
-       CASE WHEN s.n = t.n + e.n THEN 'PASS' ELSE 'FAIL' END AS check_result
-FROM   src_dev s, tgt_dev t, err_dev e
-UNION ALL
-SELECT 'card', s.n, t.n, e.n, s.n - t.n - e.n,
-       CASE WHEN s.n = t.n + e.n THEN 'PASS' ELSE 'FAIL' END
-FROM   src_card s, tgt_card t, err_card e
-UNION ALL
-SELECT 'port', s.n, t.n, e.n, s.n - t.n - e.n,
-       CASE WHEN s.n = t.n + e.n THEN 'PASS' ELSE 'FAIL' END
-FROM   src_port s, tgt_port t, err_port e;
+with
+src_dev as (select count(distinct host_norm) as n from v_legacy_card),
+tgt_dev as (select count(*) as n from device
+            where hostname in (select host_norm from v_legacy_card)),
+err_dev as (select count(*) as n from err$_device where ora_err_tag$ = 'LEGACY_MIGRATION'),
+src_card as (select count(*) as n from v_legacy_card where rn = 1),
+tgt_card as (select count(*) as n from card
+             where serial_number in (select trim(serial_number) from legacy_card_stg)),
+err_card as (select count(*) as n from err$_card where ora_err_tag$ = 'LEGACY_MIGRATION'),
+src_port as (select count(*) as n from v_legacy_port where rn = 1),
+tgt_port as (select count(*) as n from v_port_location
+             where hostname in (select host_norm from v_legacy_port)),
+err_port as (select count(*) as n from err$_port where ora_err_tag$ = 'LEGACY_MIGRATION')
+select 'device' as entity, s.n as source, t.n as loaded, e.n as rejected,
+       s.n - t.n - e.n as difference,
+       case when s.n = t.n + e.n then 'PASS' else 'FAIL' end as check_result
+from   src_dev s, tgt_dev t, err_dev e
+union all
+select 'card', s.n, t.n, e.n, s.n - t.n - e.n,
+       case when s.n = t.n + e.n then 'PASS' else 'FAIL' end
+from   src_card s, tgt_card t, err_card e
+union all
+select 'port', s.n, t.n, e.n, s.n - t.n - e.n,
+       case when s.n = t.n + e.n then 'PASS' else 'FAIL' end
+from   src_port s, tgt_port t, err_port e;
 
 -- ---------------------------------------------------------------------
 -- 2. Key match: source ports that are not in the target, with the likely reason
 --    (expected: only the rejected ones)
 -- ---------------------------------------------------------------------
-SELECT src.host_norm AS hostname, src.card_path, COUNT(*) AS missing_ports,
-       CASE
-         WHEN NOT EXISTS (SELECT 1 FROM device d WHERE d.hostname = src.host_norm)
-           THEN 'device rejected'
-         WHEN NOT EXISTS (SELECT 1 FROM v_legacy_card c
-                          WHERE c.host_norm = src.host_norm AND c.card_path = src.card_path)
-           THEN 'no card in this slot in the export'
-         ELSE 'card rejected'
-       END AS likely_reason
-FROM  (SELECT host_norm, card_path, port_no FROM v_legacy_port WHERE rn = 1
-       MINUS
-       SELECT hostname, card_path, port_number FROM v_port_location) src
-GROUP  BY src.host_norm, src.card_path
-ORDER  BY src.host_norm, src.card_path;
+select src.host_norm as hostname, src.card_path, count(*) as missing_ports,
+       case
+         when not exists (select 1 from device d where d.hostname = src.host_norm)
+           then 'device rejected'
+         when not exists (select 1 from v_legacy_card c
+                          where c.host_norm = src.host_norm and c.card_path = src.card_path)
+           then 'no card in this slot in the export'
+         else 'card rejected'
+       end as likely_reason
+from  (select host_norm, card_path, port_no from v_legacy_port where rn = 1
+       minus
+       select hostname, card_path, port_number from v_port_location) src
+group  by src.host_norm, src.card_path
+order  by src.host_norm, src.card_path;
 
 -- ---------------------------------------------------------------------
 -- 3. Content check: mapped type and status must match the newest source row
 --    (expected: 0 mismatches)
 -- ---------------------------------------------------------------------
-SELECT COUNT(*) AS content_mismatches
-FROM   v_legacy_port src
-JOIN   v_port_location tgt
-       ON  tgt.hostname    = src.host_norm
-       AND tgt.card_path   = src.card_path
-       AND tgt.port_number = src.port_no
-LEFT JOIN map_value mt  ON mt.domain  = 'PORT_TYPE'   AND mt.source_value  = UPPER(TRIM(src.port_type))
-LEFT JOIN map_value mst ON mst.domain = 'PORT_STATUS' AND mst.source_value = UPPER(TRIM(src.port_status))
-WHERE  src.rn = 1
-AND   (tgt.port_type <> mt.target_value OR tgt.status <> mst.target_value);
+select count(*) as content_mismatches
+from   v_legacy_port src
+join   v_port_location tgt
+       on  tgt.hostname    = src.host_norm
+       and tgt.card_path   = src.card_path
+       and tgt.port_number = src.port_no
+left join map_value mt  on mt.domain  = 'PORT_TYPE'   and mt.source_value  = upper(trim(src.port_type))
+left join map_value mst on mst.domain = 'PORT_STATUS' and mst.source_value = upper(trim(src.port_status))
+where  src.rn = 1
+and   (tgt.port_type <> mt.target_value or tgt.status <> mst.target_value);
 
 -- ---------------------------------------------------------------------
 -- 4. Checksum over all loaded ports: one number per side
 --    (a join, not a correlated EXISTS: EXISTS ran the view once per source port)
 -- ---------------------------------------------------------------------
-SELECT
-  (SELECT SUM(ORA_HASH(src.host_norm || '|' || src.card_path || '|' || src.port_no
+select
+  (select sum(ora_hash(src.host_norm || '|' || src.card_path || '|' || src.port_no
                        || '|' || mt.target_value || '|' || mst.target_value))
-   FROM   v_legacy_port src
-   JOIN   v_port_location t
-          ON  t.hostname    = src.host_norm
-          AND t.card_path   = src.card_path
-          AND t.port_number = src.port_no
-   JOIN   map_value mt  ON mt.domain  = 'PORT_TYPE'   AND mt.source_value  = UPPER(TRIM(src.port_type))
-   JOIN   map_value mst ON mst.domain = 'PORT_STATUS' AND mst.source_value = UPPER(TRIM(src.port_status))
-   WHERE  src.rn = 1)                                             AS source_checksum,
-  (SELECT SUM(ORA_HASH(hostname || '|' || card_path || '|' || port_number
+   from   v_legacy_port src
+   join   v_port_location t
+          on  t.hostname    = src.host_norm
+          and t.card_path   = src.card_path
+          and t.port_number = src.port_no
+   join   map_value mt  on mt.domain  = 'PORT_TYPE'   and mt.source_value  = upper(trim(src.port_type))
+   join   map_value mst on mst.domain = 'PORT_STATUS' and mst.source_value = upper(trim(src.port_status))
+   where  src.rn = 1)                                             as source_checksum,
+  (select sum(ora_hash(hostname || '|' || card_path || '|' || port_number
                        || '|' || port_type || '|' || status))
-   FROM   v_port_location
-   WHERE  hostname IN (SELECT host_norm FROM v_legacy_port))      AS target_checksum
-FROM dual;
+   from   v_port_location
+   where  hostname in (select host_norm from v_legacy_port))      as target_checksum
+from dual;
