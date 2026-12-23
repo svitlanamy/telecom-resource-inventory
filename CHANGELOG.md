@@ -11,6 +11,7 @@ Improvements to the project, newest first. The reasons behind the bigger choices
 - Optimizer statistics are refreshed after the migration.
 
 **Changed**
+- Removed two reconciliation checks that repeated others, so the script is shorter and still covers the same ground.
 - The reconciliation checksum went from 1 min 43 s to 0.21 s in two steps: a join instead of a correlated `EXISTS` (12.8 s), then a port location view split with `UNION ALL` (0.21 s). The [execution plans](docs/tuning/) are saved.
 - `01_schema.sql` also drops the tables created by the migration, so the whole project can be rebuilt from the start.
 

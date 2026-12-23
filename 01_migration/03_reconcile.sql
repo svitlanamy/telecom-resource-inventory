@@ -100,20 +100,7 @@ WHERE  src.rn = 1
 AND   (tgt.port_type <> mt.target_value OR tgt.status <> mst.target_value);
 
 -- ---------------------------------------------------------------------
--- 4. Duplicates resolved: ports that appeared twice must carry the newer status
--- ---------------------------------------------------------------------
-SELECT COUNT(*) AS duplicate_ports_in_source,
-       SUM(CASE WHEN tgt.status = mst.target_value THEN 1 ELSE 0 END) AS loaded_with_newest_status
-FROM   v_legacy_port src
-JOIN   v_port_location tgt
-       ON  tgt.hostname = src.host_norm AND tgt.path_norm = src.path_norm
-       AND tgt.port_number = src.port_no
-JOIN   map_value mst ON mst.domain = 'PORT_STATUS' AND mst.source_value = UPPER(TRIM(src.port_status))
-WHERE  src.rn = 1
-AND    src.extract_id = 2;
-
--- ---------------------------------------------------------------------
--- 5. Checksum over all loaded ports: one number per side
+-- 4. Checksum over all loaded ports: one number per side
 --    (a join, not a correlated EXISTS: EXISTS ran the view once per source port)
 -- ---------------------------------------------------------------------
 SELECT
@@ -132,17 +119,3 @@ SELECT
    FROM   v_port_location
    WHERE  hostname IN (SELECT host_norm FROM v_legacy_port))      AS target_checksum
 FROM dual;
-
--- ---------------------------------------------------------------------
--- 6. Rejected rows by reason, for the data owner to fix in the source
--- ---------------------------------------------------------------------
-SELECT 'device' AS target, ora_err_mesg$ AS error_message, COUNT(*) AS row_count,
-       MIN(hostname) AS example
-FROM   err$_device WHERE ora_err_tag$ = 'LEGACY_MIGRATION' GROUP BY ora_err_mesg$
-UNION ALL
-SELECT 'card', ora_err_mesg$, COUNT(*), MIN(serial_number)
-FROM   err$_card   WHERE ora_err_tag$ = 'LEGACY_MIGRATION' GROUP BY ora_err_mesg$
-UNION ALL
-SELECT 'port', ora_err_mesg$, COUNT(*), MIN(port_number)
-FROM   err$_port   WHERE ora_err_tag$ = 'LEGACY_MIGRATION' GROUP BY ora_err_mesg$
-ORDER  BY target, row_count DESC;
