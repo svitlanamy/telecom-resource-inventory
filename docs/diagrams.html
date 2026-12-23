@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Telecom inventory tables</title>
+<meta name="claude:search" content="Entity relationship diagram (ERD) of an Oracle telecom resource inventory database. Shows nine tables with their columns, primary, foreign and unique keys, row counts and the lines that link them, then a data flow diagram of a migration from staging tables through views into target and error tables, with row counts and bars for each portion. White page in blue, red and black. Also called a schema diagram, data lineage or ETL flow picture.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#eef1f6);--soft:light-dark(#525a68,#aab3c2);--line:light-dark(#d5dae2,#343b48);--box:light-dark(#fff,#171b23);--net:light-dark(#0b4f8a,#1a6bb3);--cus:light-dark(#c1121f,#c92a36);--ord:light-dark(#10131a,#465064);--netink:light-dark(#0b4f8a,#7db8ee);--cusink:light-dark(#c1121f,#ff8a92)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Literata,Georgia,serif;overflow-x:clip}
+main{max-width:1240px;margin:auto;padding:28px 16px 48px}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;margin:0 0 10px;font-weight:600}
+h2{font-size:26px;line-height:1.15;margin:40px 0 8px}
+p{max-width:68ch;margin:0 0 14px}
+.scroll{overflow-x:auto}
+svg{display:block;width:100%;min-width:1080px;height:auto}
+svg text{font-family:Literata,Georgia,serif;fill:var(--ink);font-size:14px}
+svg .h{fill:#fff;font-weight:600;font-size:16px}svg .n{fill:#fff;font-size:13px;text-anchor:end}
+svg .t{fill:var(--soft);font-size:13px;text-anchor:end}svg .k{font-size:12px;font-weight:600}
+svg .l{font-size:13px;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:6px;stroke-linejoin:round}
+table{border-collapse:collapse;width:100%}th,td{text-align:start;padding:9px 12px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td:last-child,th:last-child{text-align:end;padding-inline-end:0;font-variant-numeric:tabular-nums}
+code{font:600 14px ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+@media(max-width:600px){table{font-size:14px}code{font-size:13px}}
+.bar{display:grid;grid-template-columns:120px minmax(0,1fr);gap:4px 14px;align-items:center;margin:0 0 16px}
+.bar b{font-size:17px}.track{display:flex;height:30px;border:1px solid var(--line)}.track i{display:block;height:100%}
+.bar span{grid-column:2;display:flex;flex-wrap:wrap;gap:2px 18px;font-size:15px}
+.o{background:var(--ord)}.m{background:var(--net)}.x{background:var(--cus)}.d{background:var(--soft)}
+.to{color:var(--ink)}.tm{color:var(--netink)}.tx{color:var(--cusink)}.td{color:var(--soft)}
+@media(max-width:600px){.bar{grid-template-columns:minmax(0,1fr)}.bar span{grid-column:1}}
+</style></head><body><main>
+<h1>Telecom inventory tables</h1>
+<p>Equipment runs along the top. Customers and their services connect to it through ports, and orders record each change.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Table diagram, scrolls sideways on small screens"><svg id="erd" viewBox="0 0 1220 850" role="img" aria-label="Diagram of nine tables. Device has slots, a slot holds a card, a card has ports and can have sub-slots. Customers own services, services use ports through service_port, and resource orders contain order items that act on ports."></svg></div>
+<h2>How the migration data flows</h2>
+<p>The old network’s export lands in two staging tables, is cleaned by two views, and is then loaded table by table. A row that breaks a rule goes to an error table, so nothing disappears.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Data flow, scrolls sideways on small screens"><svg id="flow" viewBox="0 0 1220 690" role="img" aria-label="Data flow from two staging tables, through two cleaning views, into device, slot, card and port, with rejected rows in error tables, and a final reconciliation."></svg></div>
+<h2>Where the 28,246 exported port rows went</h2>
+<div id="exp"></div>
+<h2>Why rows were rejected</h2>
+<table><thead><tr><th>Problem in the export</th><th>Cards</th><th>Ports</th></tr></thead><tbody id="why"></tbody></table>
+<h2>How much of each table came from the migration</h2>
+<p>The rest is test data from <code>02_test_data.sql</code>. Customers, services and orders come only from there: the migration does not touch them.</p>
+<div id="mix"></div>
+<h2>Staging and error tables</h2>
+<p>The migration and the daily network scan use these. They have no foreign keys to the main tables.</p>
+<table><thead><tr><th>Table</th><th>What it holds</th><th>Rows</th></tr></thead><tbody id="mig"></tbody></table>
+</main>
+<script>
+{
+const W=250,H=40,R=23,col=[10,320,630,940];
+const T={
+ device:['net',0,60,299,['PK|device_id|number','UK|hostname|varchar','|device_role|varchar','|vendor|varchar','|model|varchar','|site_code|varchar','|status|varchar','|created_at|timestamp']],
+ slot:['net',1,60,5271,['PK|slot_id|number','FK|device_id|number','FK|parent_card_id|number','|slot_number|number']],
+ card:['net',2,60,4095,['PK|card_id|number','FK|slot_id|number','|card_type|varchar','|model|varchar','UK|serial_number|varchar','|status|varchar','|installed_at|date']],
+ port:['net',3,60,167352,['PK|port_id|number','FK|card_id|number','|port_number|number','|port_type|varchar','|status|varchar']],
+ customer:['cus',1,370,90300,['PK|customer_id|number','UK|cust_code|varchar','|name|varchar','|customer_type|varchar','|created_at|timestamp']],
+ service:['cus',2,370,90300,['PK|service_id|number','FK|customer_id|number','|service_type|varchar','|bandwidth_mbps|number','|status|varchar','|activated_at|date']],
+ service_port:['cus',3,370,89370,['PK|service_port_id|number','FK|service_id|number','FK|port_id|number','|assigned_from|date','|assigned_to|date']],
+ resource_order:['ord',2,630,94800,['PK|order_id|number','FK|customer_id|number','FK|service_id|number','|order_type|varchar','|status|varchar','|created_at|timestamp','|completed_at|timestamp']],
+ order_item:['ord',3,630,94800,['PK|item_id|number','FK|order_id|number','FK|port_id|number','|action|varchar','|status|varchar']]};
+const b=n=>{const[,c,y,,f]=T[n];return{x:col[c],y,r:col[c]+W,b:y+H+f.length*R+8,m:col[c]+W/2}};
+const ink={net:'var(--netink)',cus:'var(--cusink)',ord:'var(--ink)'};
+const box=([n,[a,c,y,rows,f]])=>{const x=col[c],h=H+f.length*R+8;
+ return `<g><rect x="${x}" y="${y}" width="${W}" height="${h}" fill="var(--box)" stroke="var(--${a})" stroke-width="1.5"/><rect x="${x}" y="${y}" width="${W}" height="${H}" fill="var(--${a})"/><text class="h" x="${x+12}" y="${y+26}">${n}</text><text class="n" x="${x+W-10}" y="${y+26}">${rows.toLocaleString('en-US')} rows</text>`+
+ f.map((s,i)=>{const[k,m,t]=s.split('|'),v=y+H+19+i*R;return `<text class="k" style="fill:${ink[a]}" x="${x+12}" y="${v}">${k}</text><text x="${x+40}" y="${v}">${m}</text><text class="t" x="${x+W-10}" y="${v}">${t}</text>`}).join('')+'</g>'};
+// path, label, label x, label y, "one" x, "one" y, end kind
+const d=b('device'),s=b('slot'),c=b('card'),p=b('port'),cu=b('customer'),sv=b('service'),sp=b('service_port'),ro=b('resource_order'),oi=b('order_item');
+const L=[
+ [`M${d.r} 140H${s.x}`,'has',(d.r+s.x)/2,130,'many'],
+ [`M${s.r} 140H${c.x}`,'holds',(s.r+c.x)/2,130,'many'],
+ [`M${c.r} 140H${p.x}`,'has',(c.r+p.x)/2,130,'many'],
+ [`M${c.m} ${c.y}V26H${s.m}V${s.y}`,'a card can have its own sub-slots',(c.m+s.m)/2,30,'many'],
+ [`M${cu.r} 450H${sv.x}`,'owns',(cu.r+sv.x)/2,440,'many'],
+ [`M${sv.r} 450H${sp.x}`,'uses',(sv.r+sp.x)/2,440,'many'],
+ [`M${p.m} ${p.b}V${sp.y}`,'assigned to a service',p.m,300,'many'],
+ [`M${sv.m} ${sv.b}V${ro.y}`,'changed by',sv.m,599,'many'],
+ [`M${cu.m} ${cu.b}V710H${ro.x}`,'places',cu.m+90,714,'many'],
+ [`M${ro.r} 710H${oi.x}`,'contains',(ro.r+oi.x)/2,700,'many'],
+ [`M${p.r} 140H1208V710H${oi.r}`,'',0,0,'many']];
+const key=`<g><text x="10" y="392" style="font-weight:600;font-size:16px">How to read it</text>`+[['PK','primary key'],['FK','foreign key, links to another table'],['UK','unique value']].map(([k,t],i)=>`<text class="k" x="10" y="${420+i*24}">${k}</text><text x="42" y="${420+i*24}">${t}</text>`).join('')+
+ `<path d="M10 492H62" stroke="var(--soft)" stroke-width="1.6" marker-end="url(#many)"/><text x="76" y="497">one row to many rows</text><text x="10" y="523">A slot has one card in service; older</text><text x="10" y="541">cards stay as DECOMMISSIONED</text>`+
+ [['net','Network equipment'],['cus','Customers and services'],['ord','Orders']].map(([a,t],i)=>`<rect x="10" y="${562+i*26}" width="16" height="16" fill="var(--${a})"/><text x="36" y="${575+i*26}">${t}</text>`).join('')+'</g>';
+document.getElementById('erd').innerHTML=`<defs><marker id="many" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto"><path d="M13 1L1 7L13 13M1 7H13" fill="none" stroke="var(--soft)" stroke-width="1.6"/></marker></defs>`+
+ L.map(l=>`<path d="${l[0]}" fill="none" stroke="var(--soft)" stroke-width="1.6" marker-end="url(#${l[4]})"/>`).join('')+
+ Object.entries(T).map(box).join('')+
+ L.filter(l=>l[1]).map(l=>`<text class="l" text-anchor="middle" x="${l[2]}" y="${l[3]}">${l[1]}</text>`).join('')+
+ `<text class="l" text-anchor="end" x="1200" y="605">reserved or released (port to order_item)</text>`+key;
+document.getElementById('mig').innerHTML=[
+ ['legacy_card_stg','Raw export: one row per card',685],['legacy_port_stg','Raw export: one row per port, including older duplicates',28246],
+ ['scan_device_stg','Daily scan: one row per device, and whether it answered',4],['scan_card_stg','Daily scan: one row per card found',29],['scan_port_stg','Daily scan: one row per port, with its link state',88],
+ ['map_value','Old text values and what they become, such as ALU to Alcatel-Lucent',33],
+ ['err$_device','Rejected devices, with the reason',1],['err$_slot','Rejected slots, with the reason',0],['err$_card','Rejected cards, with the reason',15],['err$_port','Rejected ports, with the reason',156]
+].map(([n,t,r])=>`<tr><td><code>${n}</code></td><td>${t}</td><td>${r.toLocaleString('en-US')}</td></tr>`).join('');
+
+const f=n=>n.toLocaleString('en-US');
+const node=(x,y,w,h,c,t,n,sub,fill)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill?`var(--${c})`:'var(--box)'}" stroke="var(--${c})" stroke-width="1.5"/><text x="${x+12}" y="${y+(sub?24:h/2+5)}" style="font-weight:600;${fill?'fill:#fff;':''}font-size:${h<40?14:16}px">${t}</text><text x="${x+w-10}" y="${y+(sub?24:h/2+5)}" text-anchor="end" style="${fill?'fill:#fff;':''}font-size:14px">${n}</text>`+(sub?sub.map((q,i)=>`<text x="${x+12}" y="${y+46+i*19}" style="font-size:13px;${fill?'fill:#fff':'fill:var(--soft)'}">${q}</text>`).join(''):'');
+const ln=(d,c='soft',dash)=>`<path d="${d}" fill="none" stroke="var(--${c})" stroke-width="1.8" ${dash?'stroke-dasharray="5 4"':''} marker-end="url(#go-${c})"/>`;
+const hd=(x,a,q)=>`<text x="${x}" y="20" style="font-weight:600;font-size:17px">${a}</text><text x="${x}" y="40" style="font-size:13px;fill:var(--soft)">${q}</text>`;
+const G=[['device',49,1,66],['slot',671,0,174],['card',670,15,282],['port',27802,156,508]];
+document.getElementById('flow').innerHTML=`<defs>${['soft','cusink','netink'].map(c=>`<marker id="go-${c}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--${c})"/></marker>`).join('')}</defs>`+
+ hd(10,'Staging','01_legacy_export.sql')+hd(300,'Clean','02_migrate_inventory.sql')+hd(640,'Load or reject','02_migrate_inventory.sql')+hd(985,'Check','03_reconcile.sql')+
+ ln('M240 220H300')+ln('M240 546H300')+
+ ln('M530 220H585V91H640')+ln('M585 220V199H640')+ln('M585 220V307H640')+ln('M530 533H640')+
+ ln('M585 91V133H640','cusink')+ln('M585 199V241H640','cusink')+ln('M585 307V349H640','cusink')+ln('M585 533V575H640','cusink')+
+ ln('M530 400H556V224','soft',1)+ln('M556 400V529','soft',1)+
+ ln('M415 590V626')+ln('M900 307H924V533H902','netink',1)+
+ `<path d="M900 91H955M900 199H955M900 133H955M900 241H955M900 349H955M900 575H955M900 520H955M955 91V575" fill="none" stroke="var(--line)" stroke-width="1.8"/>`+ln('M955 305H985')+
+ node(10,172,230,96,'ord','legacy_card_stg','685 rows',['One row per card, as raw text,','with its device and slot path'],1)+
+ node(10,498,230,96,'ord','legacy_port_stg','28,246 rows',['One row per port, as raw text,','some exported twice'],1)+
+ node(300,172,230,96,'net','v_legacy_card','685 rows',['One hostname and path format,','newest row for each card'])+
+ node(300,498,230,92,'net','v_legacy_port','27,958 rows',['One hostname and path format,','newest row for each port'])+
+ node(300,350,230,96,'net','map_value','33 values',['Translates vendors, device roles,','statuses and port types'])+
+ node(300,628,230,34,'soft','older duplicates','288 skipped')+
+ G.map(([t,a,e,y])=>node(640,y,260,50,'net',t,f(a)+' loaded',0,1)+node(640,y+50+(t=='port'?0:0),260,34,'cus','err$_'+t,f(e)+' rejected')).join('')+
+ node(985,238,225,134,'ord','Reconciliation','PASS',['source = loaded + rejected','No type or status mismatches','Checksums match on both sides','List of missing ports'])+
+ `<text class="l" x="770" y="428" text-anchor="middle">v_card_location finds the card for each port</text><text class="l" x="924" y="455" text-anchor="middle">card_id</text>`;
+const bar=(n,parts)=>{const t=parts.reduce((a,q)=>a+q[1],0);return `<div class="bar"><b>${n}</b><div class="track" role="img" aria-label="${parts.map(q=>f(q[1])+' '+q[0]).join(', ')}">${parts.map(q=>`<i class="${q[2]}" style="width:${q[1]/t*100}%"></i>`).join('')}</div><span>${parts.map(q=>`<span class="t${q[2]}">${f(q[1])} ${q[0]} (${(q[1]/t*100).toFixed(1)}%)</span>`).join('')}</span></div>`};
+document.getElementById('exp').innerHTML=bar('Port rows',[['loaded into port',27802,'m'],['older duplicates skipped',288,'d'],['rejected into err$_port',156,'x']]);
+document.getElementById('mix').innerHTML=[['device',250,49],['slot',4600,671],['card',3425,670],['port',139550,27802]].map(([n,a,m])=>bar(n,[['from test data',a,'o'],['migrated',m,'m']])).join('');
+document.getElementById('why').innerHTML=[['Unknown vendor “Junpier”: the device is rejected, and so is everything in it',14,44],['Two cards share a serial number: the second one is rejected',1,64],['Ports listed in a slot that has no card',0,48],['Total',15,156]].map(([a,c,q],i)=>`<tr${i==3?' style="font-weight:600"':''}><td>${a}</td><td>${c}</td><td>${q}</td></tr>`).join('');
+}
+</script></body></html>

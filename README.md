@@ -19,7 +19,9 @@ All design choices are in the [decision log](docs/decisions.md), and improvement
 - **Rules in the database:** constraints and function-based unique indexes enforce, for example, one active service per port and orders that match the service's customer.
 - **Assignment history:** past port assignments are kept, not overwritten.
 
-See [docs/data_model.md](docs/data_model.md) for the tables, rules and entity relationship diagram.
+![Nine tables: device, slot, card and port for the equipment; customer, service and service_port; resource_order and order_item](docs/images/tables.png)
+
+See [docs/data_model.md](docs/data_model.md) for the tables and rules. Both diagrams on this page, with more detail on the migrated data, are also in [docs/diagrams.html](docs/diagrams.html): download it and open it in a browser.
 
 ## Project structure
 
@@ -30,8 +32,10 @@ See [docs/data_model.md](docs/data_model.md) for the tables, rules and entity re
 | `01_migration/01_legacy_export.sql` | A legacy inventory export with realistic data problems |
 | `01_migration/02_migrate_inventory.sql` | Cleans the export and loads devices, slots, cards and ports |
 | `01_migration/03_reconcile.sql` | Checks the loaded data against the export |
+| `02_discovery_feed/01_scan_feed.sql` | A small daily network scan in staging tables (section in progress) |
 | `docs/data_model.md` | Data model description and diagrams |
 | `docs/decisions.md` | Design decisions and the reasons for them |
+| `docs/diagrams.html`, `docs/images/` | Table and data flow diagrams |
 | `docs/tuning/` | Execution plans before and after tuning |
 | `CHANGELOG.md` | Improvements by date |
 
@@ -69,6 +73,8 @@ The second script ends with a row count for each table. To start over, run both 
 ## Section 01: legacy migration
 
 This section moves the inventory of an acquired network (10 sites, 50 devices) into the schema. The export is two flat text tables with problems built in: mixed vendor names and status codes, three slot path formats, duplicate rows, an unknown vendor, a repeated serial number, and ports in a slot with no card.
+
+![Data flow: two staging tables, two cleaning views, then each row is loaded into a table or an error table, followed by reconciliation](docs/images/data_flow.png)
 
 After the setup, run in SQL*Plus:
 
