@@ -138,14 +138,14 @@ Each time comes from one normal run on the same data. The times inside the plans
 
 ## 9. A slot can be reused after a card is removed
 
-**Problem:** a slot could hold only one card, enforced with `UNIQUE (slot_id)`. Removed cards are kept and marked `DECOMMISSIONED`, but they still counted, so a replacement card could not be added to the same slot.
+**Problem:** a slot could hold only one card, enforced with `UNIQUE (slot_id)`. Removed cards are kept and marked `Not Available`, but they still counted, so a replacement card could not be added to the same slot.
 
 **Options:**
 - Delete the old card, but its ports can have service and order history
 - Empty its `slot_id`, which loses the record of where it was
 - Count only cards that are not decommissioned
 
-**Decision:** a unique index on `CASE WHEN status <> 'DECOMMISSIONED' THEN slot_id END`, the same technique as in decision 2. `v_card_location` also leaves out decommissioned cards, so each address still points to one card. `v_card_all` keeps them, because the migration clean-up must find them too: they still hold their slot.
+**Decision:** a unique index on `CASE WHEN status <> 'Not Available' THEN slot_id END`, the same technique as in decision 2. `v_card_location` also leaves out decommissioned cards, so each address still points to one card. `v_card_all` keeps them, because the migration clean-up must find them too: they still hold their slot.
 
 **Why:** a card swap works, the history stays, and two working cards still cannot share a slot.
 
@@ -170,7 +170,7 @@ Each time comes from one normal run on the same data. The times inside the plans
 **Problem:** two people can provision orders at the same site at the same moment. Both would find the same first free port.
 
 **Options:**
-- Select a free port, then update it: both sessions can read `FREE` before either one updates it
+- Select a free port, then update it: both sessions can read `Free` before either one updates it
 - `select ... for update`: safe, but the second session waits until the first one commits
 - `select ... for update skip locked`: the second session passes over the locked port and takes the next one
 

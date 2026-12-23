@@ -101,8 +101,8 @@ join   device d on d.device_id = ps.device_id;
 create or replace view v_card_location as
 select card_id, hostname, card_path
 from   v_card_all
-where  card_status <> 'DECOMMISSIONED'
-and    (parent_status is null or parent_status <> 'DECOMMISSIONED');
+where  card_status <> 'Not Available'
+and    (parent_status is null or parent_status <> 'Not Available');
 
 -- ---------------------------------------------------------------------
 -- The migration procedure

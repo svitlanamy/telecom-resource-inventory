@@ -31,9 +31,9 @@ create or replace package body pkg_discovery as
     return v_count;
   end count_staging_rows;
 
-  -- FREE -> FAULTY when a port broke, FAULTY -> FREE when it works again.
+  -- Free -> Faulty when a port broke, Faulty -> Free when it works again.
   -- Returns the number of changed ports.
-  --   RESERVED and IN_USE belong to the orders, so the scan never changes them.
+  --   Reserved and In-Service belong to the orders, so the scan never changes them.
   --   An unknown (NULL) new status changes nothing: NULL never passes the <> test.
   --   There is no insert: ports on new cards are not handled yet.
   function merge_port_status return number is
@@ -49,7 +49,7 @@ create or replace package body pkg_discovery as
     on (p.card_id = s.card_id and p.port_number = s.port_no)
     when matched then update
       set   p.status = s.new_status
-      where p.status in ('FREE', 'FAULTY')
+      where p.status in ('Free', 'Faulty')
       and   p.status <> s.new_status;
 
     return sql%rowcount;

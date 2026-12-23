@@ -7,7 +7,7 @@ Improvements to the project, newest first. The reasons behind the bigger choices
 ### Network discovery feed (section 02, in progress)
 
 **Added**
-- A merge that updates port statuses from the daily scan: `FREE` to `FAULTY` when a port breaks, and back when it works again. Reserved and used ports are never changed; the broken ones are listed in a report. On the sample scan, the first run changes 2 ports and the second run changes 0.
+- A merge that updates port statuses from the daily scan: `Free` to `Faulty` when a port breaks, and back when it works again. Reserved and used ports are never changed; the broken ones are listed in a report. On the sample scan, the first run changes 2 ports and the second run changes 0.
 - Two daily port scans as CSV files, the input for the incremental load.
 - `load_scan.py`: a Python delta load, one CSV file per run. Row counts are logged, a file that was already loaded is refused, and a loaded file moves to an archive folder.
 
@@ -21,10 +21,16 @@ Improvements to the project, newest first. The reasons behind the bigger choices
 - Sample JSON files with a day of new customers and orders, including typical data problems.
 - `load_customers.py`: an ETL script that cleans and checks customers in pandas and loads only new ones. Bad rows go to a file with the reason. From the sample file, 3 of 6 rows are loaded.
 - `load_orders.py`: the same steps for `NEW` and `DISCONNECT` orders. It also checks that the customer exists, that a service to disconnect is active and belongs to that customer, and that the date is valid. From the sample file, 5 of 13 rows are loaded.
-- `pkg_service_provisioning`: `reserve_port` finds a free port and creates the service; `complete_order` sets the port to `IN_USE`, activates the service and closes the order; `disconnect_service` frees the port and keeps the assignment as history.
+- `pkg_service_provisioning`: `reserve_port` finds a free port and creates the service; `complete_order` sets the port to `In-Service`, activates the service and closes the order; `disconnect_service` frees the port and keeps the assignment as history.
 
 **Changed**
 - The primary keys of orders and customers are now the source system's numbers, such as `RO.010.000.000` and `CA.000.001.000`.
+
+### Names and values
+
+**Changed**
+- The table that translates legacy values is now `dict_map_src_target_value`.
+- Device roles are `CAN` (copper access node) and `EC` (edge concentrator). Hardware statuses are easier to read: devices and cards are `Installed`, ports are `Free`, `Reserved`, `In-Service` or `Faulty`, and removed cards are `Not Available`.
 
 ### Test data
 

@@ -83,7 +83,7 @@ The last script checks that every source row was either loaded or rejected with 
 
 It also compares port types and statuses with the export (0 mismatches) and matches a checksum of all loaded ports. The migration can be run again: it replaces its previous load.
 
-**Known limits:** the export has no service data, so migrated ports can be `IN_USE` with no service assigned. It has no install dates either, so migrated cards get the date of the load.
+**Known limits:** the export has no service data, so migrated ports can be `In-Service` with no service assigned. It has no install dates either, so migrated cards get the date of the load.
 
 ## Section 02: daily incremental load (in progress)
 

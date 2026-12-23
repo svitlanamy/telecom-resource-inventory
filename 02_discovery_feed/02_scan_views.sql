@@ -10,7 +10,7 @@
 
 -- ---------------------------------------------------------------------
 -- Clean view over the port scan
---   new_status: what the scan says about the hardware. FREE only means
+--   new_status: what the scan says about the hardware. Free only means
 --               "not broken"; the scan does not know about customers.
 --               An unknown link state gives NULL.
 --   rn = 1: the newest row for each port
@@ -25,9 +25,9 @@ from (
          trim(p.slot_path)                              as card_path,
          to_number(regexp_substr(p.port_number, '\d+')) as port_no,
          case lower(trim(p.link_state))
-           when 'fault' then 'FAULTY'
-           when 'up'    then 'FREE'
-           when 'down'  then 'FREE'
+           when 'fault' then 'Faulty'
+           when 'up'    then 'Free'
+           when 'down'  then 'Free'
          end                                            as new_status
   from   scan_port_stg p
 ) x;
@@ -42,5 +42,5 @@ join   v_port_location pl on  pl.hostname    = v.host_norm
                           and pl.card_path   = v.card_path
                           and pl.port_number = v.port_no
 where  v.rn = 1
-and    v.new_status = 'FAULTY'
-and    pl.status in ('RESERVED', 'IN_USE');
+and    v.new_status = 'Faulty'
+and    pl.status in ('Reserved', 'In-Service');

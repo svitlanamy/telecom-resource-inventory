@@ -74,20 +74,20 @@ select 'VENDOR', 'CISCO',               'Cisco'          from dual union all
 select 'VENDOR', 'CISCO SYSTEMS',       'Cisco'          from dual union all
 select 'VENDOR', 'JUNIPER',             'Juniper'        from dual union all
 select 'VENDOR', 'JUNIPER NETWORKS',    'Juniper'        from dual union all
-select 'DEVICE_ROLE', 'DSLAM', 'COPPER_ACCESS_NODE'      from dual union all
-select 'DEVICE_ROLE', 'MSAN',  'COPPER_ACCESS_NODE'      from dual union all
-select 'DEVICE_ROLE', 'BNG',   'EDGE_CONCENTRATOR'       from dual union all
-select 'DEVICE_ROLE', 'PE',    'EDGE_CONCENTRATOR'       from dual union all
-select 'CARD_STATUS', 'IS',          'IN_SERVICE'        from dual union all
-select 'CARD_STATUS', 'IN SERVICE',  'IN_SERVICE'        from dual union all
-select 'CARD_STATUS', 'IN-SERVICE',  'IN_SERVICE'        from dual union all
-select 'CARD_STATUS', 'FLT',         'FAULTY'            from dual union all
-select 'PORT_STATUS', 'FREE',  'FREE'                    from dual union all
-select 'PORT_STATUS', 'IDLE',  'FREE'                    from dual union all
-select 'PORT_STATUS', 'USED',  'IN_USE'                  from dual union all
-select 'PORT_STATUS', 'BUSY',  'IN_USE'                  from dual union all
-select 'PORT_STATUS', 'RES',   'RESERVED'                from dual union all
-select 'PORT_STATUS', 'FLT',   'FAULTY'                  from dual union all
+select 'DEVICE_ROLE', 'DSLAM', 'CAN'                     from dual union all
+select 'DEVICE_ROLE', 'MSAN',  'CAN'                     from dual union all
+select 'DEVICE_ROLE', 'BNG',   'EC'                      from dual union all
+select 'DEVICE_ROLE', 'PE',    'EC'                      from dual union all
+select 'CARD_STATUS', 'IS',          'Installed'         from dual union all
+select 'CARD_STATUS', 'IN SERVICE',  'Installed'         from dual union all
+select 'CARD_STATUS', 'IN-SERVICE',  'Installed'         from dual union all
+select 'CARD_STATUS', 'FLT',         'Faulty'            from dual union all
+select 'PORT_STATUS', 'FREE',  'Free'                    from dual union all
+select 'PORT_STATUS', 'IDLE',  'Free'                    from dual union all
+select 'PORT_STATUS', 'USED',  'In-Service'              from dual union all
+select 'PORT_STATUS', 'BUSY',  'In-Service'              from dual union all
+select 'PORT_STATUS', 'RES',   'Reserved'                from dual union all
+select 'PORT_STATUS', 'FLT',   'Faulty'                  from dual union all
 select 'PORT_TYPE', 'VDSL',    'VDSL2'                   from dual union all
 select 'PORT_TYPE', 'VDSL2',   'VDSL2'                   from dual union all
 select 'PORT_TYPE', 'VDSL-2',  'VDSL2'                   from dual union all

@@ -4,11 +4,11 @@
 --
 --   step                order         service        port
 --   NEW order loaded    NEW           -              -
---   reserve_port        IN_PROGRESS   PENDING        FREE -> RESERVED
---   complete_order      COMPLETED     ACTIVE         RESERVED -> IN_USE
+--   reserve_port        IN_PROGRESS   PENDING        Free -> Reserved
+--   complete_order      COMPLETED     ACTIVE         Reserved -> In-Service
 --
---   DISCONNECT order    NEW           ACTIVE         IN_USE
---   disconnect_service  COMPLETED     DISCONNECTED   IN_USE -> FREE
+--   DISCONNECT order    NEW           ACTIVE         In-Service
+--   disconnect_service  COMPLETED     DISCONNECTED   In-Service -> Free
 --
 -- What it shows:
 --   * one transaction for the order, the service and the port
@@ -48,15 +48,15 @@ create or replace package body pkg_service_provisioning as
     cursor c_free_port is
       select p.port_id
       from   port p
-      where  p.status = 'FREE'
+      where  p.status = 'Free'
       and    p.card_id in (
                select c.card_id
                from   v_card_location l
                join   device d on d.hostname = l.hostname
                join   card c   on c.card_id  = l.card_id
                where  d.site_code = p_site_code
-               and    d.status    = 'IN_SERVICE'
-               and    c.status    = 'IN_SERVICE'
+               and    d.status    = 'Installed'
+               and    c.status    = 'Installed'
                and    c.card_type = case p_customer_type when 'B2C' then 'LINE_CARD' else 'MODULE' end)
       and    p.port_type = case p_customer_type when 'B2C' then 'VDSL2' else '10GE' end
       order  by p.port_id
@@ -107,7 +107,7 @@ create or replace package body pkg_service_provisioning as
     returning service_id into v_service_id;
 
     -- 4. Reserve the port and move the order forward
-    update port set status = 'RESERVED' where port_id = v_port_id;
+    update port set status = 'Reserved' where port_id = v_port_id;
 
     insert into order_item (order_id, port_id, action)
     values (p_order_id, v_port_id, 'RESERVE');
@@ -140,11 +140,11 @@ create or replace package body pkg_service_provisioning as
     end;
 
     -- 2. The port is now used
-    update port set status = 'IN_USE'
-    where  port_id = v_port_id and status = 'RESERVED';
+    update port set status = 'In-Service'
+    where  port_id = v_port_id and status = 'Reserved';
 
     if sql%rowcount = 0 then
-      raise_application_error(-20013, 'The port of order ' || p_order_id || ' is not RESERVED');
+      raise_application_error(-20013, 'The port of order ' || p_order_id || ' is not Reserved');
     end if;
 
     -- 3. Connect the service to the port and activate it
@@ -191,12 +191,12 @@ create or replace package body pkg_service_provisioning as
         raise_application_error(-20014, 'Order ' || p_order_id || ' has no active service to disconnect');
     end;
 
-    -- 2. Release the port. If it is broken, the next scan sets it to FAULTY
-    update port set status = 'FREE'
-    where  port_id = v_port_id and status = 'IN_USE';
+    -- 2. Release the port. If it is broken, the next scan sets it to Faulty
+    update port set status = 'Free'
+    where  port_id = v_port_id and status = 'In-Service';
 
     if sql%rowcount = 0 then
-      raise_application_error(-20015, 'The port of order ' || p_order_id || ' is not IN_USE');
+      raise_application_error(-20015, 'The port of order ' || p_order_id || ' is not In-Service');
     end if;
 
     -- 3. End the assignment but keep the row: it is the history of the port

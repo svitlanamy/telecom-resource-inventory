@@ -47,12 +47,12 @@ create table device (
   vendor      varchar2(50)  not null,
   model       varchar2(100) not null,
   site_code   varchar2(20)  not null,
-  status      varchar2(20)  default 'IN_SERVICE' not null,
+  status      varchar2(20)  default 'Installed' not null,
   created_at  timestamp     default systimestamp not null,
   constraint pk_device        primary key (device_id),
   constraint uq_device_host   unique (hostname),
-  constraint ck_device_role   check (device_role in ('COPPER_ACCESS_NODE', 'EDGE_CONCENTRATOR')),
-  constraint ck_device_status check (status in ('PLANNED', 'IN_SERVICE', 'DECOMMISSIONED'))
+  constraint ck_device_role   check (device_role in ('CAN', 'EC')),
+  constraint ck_device_status check (status in ('Planned', 'Installed', 'Not Available'))
 );
 
 -- A place for a card: on a device, or on another card (a sub-slot)
@@ -92,18 +92,18 @@ create table card (
   card_type      varchar2(50)  not null,   -- e.g. CONTROLLER, LINE_CARD, MODULE
   model          varchar2(100) not null,
   serial_number  varchar2(50)  not null,
-  status         varchar2(20)  default 'IN_SERVICE' not null,
+  status         varchar2(20)  default 'Installed' not null,
   installed_at   date          default sysdate not null,
   constraint pk_card        primary key (card_id),
   constraint fk_card_slot   foreign key (slot_id) references slot (slot_id),
   constraint uq_card_serial unique (serial_number),
-  constraint ck_card_status check (status in ('IN_SERVICE', 'FAULTY', 'DECOMMISSIONED'))
+  constraint ck_card_status check (status in ('Installed', 'Faulty', 'Not Available'))
 );
 
 -- One card per slot, not counting decommissioned cards: a replacement can use
 -- the slot while the old card keeps its row and history
 create unique index uq_card_slot_active on card (
-  case when status <> 'DECOMMISSIONED' then slot_id end
+  case when status <> 'Not Available' then slot_id end
 );
 
 alter table slot add constraint fk_slot_parent_card
@@ -119,12 +119,12 @@ create table port (
   card_id      number       not null,
   port_number  number(3)    not null,
   port_type    varchar2(10) not null,       -- copper subscriber line or Ethernet speed
-  status       varchar2(20) default 'FREE' not null,
+  status       varchar2(20) default 'Free' not null,
   constraint pk_port        primary key (port_id),
   constraint fk_port_card   foreign key (card_id) references card (card_id),
   constraint uq_port_number unique (card_id, port_number),
   constraint ck_port_type   check (port_type in ('VDSL2', '1GE', '10GE', '100GE')),
-  constraint ck_port_status check (status in ('FREE', 'RESERVED', 'IN_USE', 'FAULTY'))
+  constraint ck_port_status check (status in ('Free', 'Reserved', 'In-Service', 'Faulty'))
 );
 
 -- =====================================================================

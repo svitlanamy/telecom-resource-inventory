@@ -93,7 +93,7 @@ begin
     -- Copper access nodes: 2 Alcatel-Lucent + 2 Huawei per site
     for n in 1 .. 4 loop
       if n <= 2 then
-        v_dev := new_device('can-' || lower(v_site) || '-0' || n, 'COPPER_ACCESS_NODE',
+        v_dev := new_device('can-' || lower(v_site) || '-0' || n, 'CAN',
                             'Alcatel-Lucent', '7302 ISAM FD', v_site);
         -- NT slots 1-2 (NT-A / NT-B on the real shelf): control cards with uplinks
         for sl in 1 .. 2 loop
@@ -110,7 +110,7 @@ begin
           end if;
         end loop;
       else
-        v_dev := new_device('can-' || lower(v_site) || '-0' || n, 'COPPER_ACCESS_NODE',
+        v_dev := new_device('can-' || lower(v_site) || '-0' || n, 'CAN',
                             'Huawei', 'MA5600T', v_site);
         -- Control board slots 9-10 with uplinks
         for sl in 9 .. 10 loop
@@ -131,7 +131,7 @@ begin
 
     -- Edge concentrator: Cisco on odd sites, Juniper on even sites
     if mod(s, 2) = 1 then
-      v_dev := new_device('edge-' || lower(v_site) || '-01', 'EDGE_CONCENTRATOR',
+      v_dev := new_device('edge-' || lower(v_site) || '-01', 'EC',
                           'Cisco', 'ASR 9006', v_site);
       -- RSP slots (numbered 10-11 here; RSP0/RSP1 on the real chassis)
       for sl in 10 .. 11 loop
@@ -152,7 +152,7 @@ begin
         end if;
       end loop;
     else
-      v_dev := new_device('edge-' || lower(v_site) || '-01', 'EDGE_CONCENTRATOR',
+      v_dev := new_device('edge-' || lower(v_site) || '-01', 'EC',
                           'Juniper', 'MX480', v_site);
       -- Switch control boards (numbered 10-11 here)
       for sl in 10 .. 11 loop
@@ -232,7 +232,7 @@ commit;
 --   B2C services -> VDSL2 copper lines; B2B services -> 10GE ports on edge modules
 --   Ports are spread across devices with ORA_HASH (deterministic "shuffle").
 --   ACTIVE services first, then PENDING (reserved), then DISCONNECTED
---   (they used a port in the past; that port is FREE again now).
+--   (they used a port in the past; that port is Free again now).
 -- ---------------------------------------------------------------------
 begin
   execute immediate 'drop table gen_plan purge';
@@ -279,15 +279,15 @@ from   gen_plan
 where  status in ('ACTIVE', 'DISCONNECTED');
 
 -- Port status follows the plan
-update port p set p.status = 'IN_USE'
+update port p set p.status = 'In-Service'
 where  p.port_id in (select port_id from gen_plan where status = 'ACTIVE');
 
-update port p set p.status = 'RESERVED'
+update port p set p.status = 'Reserved'
 where  p.port_id in (select port_id from gen_plan where status = 'PENDING');
 
 -- A few broken ports among the free ones
-update port set status = 'FAULTY'
-where  status = 'FREE' and mod(port_id, 200) = 7;
+update port set status = 'Faulty'
+where  status = 'Free' and mod(port_id, 200) = 7;
 commit;
 
 -- ---------------------------------------------------------------------

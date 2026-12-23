@@ -38,9 +38,9 @@ flowchart TD
   C1 --> SS2["Bay 1"]
   SS1 --> M1["Module: 20 x 10GE"]
   SS2 --> M2["Module: 2 x 100GE"]
-  M1 --> P1["Port 1 (IN_USE)"]
-  M1 --> P2["Port 2 (FREE)"]
-  M2 --> P3["Port 1 (RESERVED)"]
+  M1 --> P1["Port 1 (In-Service)"]
+  M1 --> P2["Port 2 (Free)"]
+  M2 --> P3["Port 1 (Reserved)"]
   P1 -. "service: Internet 1 Gbps" .-> SV1["Customer: ACME Corp"]
 ```
 
@@ -51,7 +51,7 @@ flowchart TD
 | `device` | A network device at a site: a copper access node (serves home lines) or an edge concentrator (aggregates traffic, serves business customers) | can-site-001-01, Alcatel-Lucent 7302 ISAM FD |
 | `slot` | A place for a card, on a device or on another card | edge-site-001-01, slot 1 |
 | `card` | A card installed in a slot | modular line card, serial ABC123 |
-| `port` | A port on a card: a VDSL2 copper line or an Ethernet port, with its status | port 12, VDSL2, IN_USE |
+| `port` | A port on a card: a VDSL2 copper line or an Ethernet port, with its status | port 12, VDSL2, In-Service |
 | `customer` | A customer | ACME Corp, B2B |
 | `service` | A service a customer has | Internet, 1000 Mbps, ACTIVE |
 | `service_port` | A service connected to a port for a period of time | Internet service on port 1 since 2026-03-01 |
@@ -66,7 +66,7 @@ flowchart TD
 - An order's service must belong to the customer on the order.
 - Only a `NEW` order can have no service yet. `MODIFY` and `DISCONNECT` orders always name one.
 - A `COMPLETED` order always has a completion time, and an `ACTIVE` or `SUSPENDED` service always has an activation date.
-- Status values come from fixed lists, for example a port is `FREE`, `RESERVED` or `IN_USE`.
+- Status values come from fixed lists, for example a port is `Free`, `Reserved` or `In-Service`.
 
 ## Full entity relationship diagram
 
@@ -86,7 +86,7 @@ erDiagram
   DEVICE {
     number device_id PK
     varchar hostname UK
-    varchar device_role "COPPER_ACCESS_NODE, EDGE_CONCENTRATOR"
+    varchar device_role "CAN, EC"
     varchar vendor
     varchar model
     varchar site_code
