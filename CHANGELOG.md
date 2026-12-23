@@ -15,6 +15,11 @@ Improvements to the project, newest first. The reasons behind the bigger choices
 - The daily scan now arrives as CSV files instead of being generated in SQL. The load covers port statuses.
 - The port status merge is a procedure that Python calls.
 
+### Orders and customers
+
+**Changed**
+- The primary keys of orders and customers are now the source system's numbers, such as `RO.010.000.000` and `CA.000.001.000`.
+
 ### Test data
 
 **Changed**

@@ -113,14 +113,13 @@ erDiagram
     varchar status
   }
   CUSTOMER {
-    number customer_id PK
-    varchar cust_code UK
+    varchar customer_id PK "CA.nnn.nnn.nnn"
     varchar name
     varchar customer_type
   }
   SERVICE {
     number service_id PK
-    number customer_id FK
+    varchar customer_id FK
     varchar service_type
     number bandwidth_mbps
     varchar status
@@ -134,8 +133,8 @@ erDiagram
     date assigned_to "null means active"
   }
   RESOURCE_ORDER {
-    number order_id PK
-    number customer_id FK
+    varchar order_id PK "RO.nnn.nnn.nnn"
+    varchar customer_id FK
     number service_id FK "null only on NEW orders"
     varchar order_type
     varchar status
@@ -144,7 +143,7 @@ erDiagram
   }
   ORDER_ITEM {
     number item_id PK
-    number order_id FK
+    varchar order_id FK
     number port_id FK
     varchar action
     varchar status

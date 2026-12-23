@@ -182,20 +182,21 @@ end;
 
 -- ---------------------------------------------------------------------
 -- Step 2: customers (90,000 B2C + 300 B2B)
+--   Customer numbers look like the source system's: CA.000.001.000 and up
 -- ---------------------------------------------------------------------
-insert into customer (cust_code, name, customer_type)
-select 'C' || lpad(n, 7, '0'), 'Residential customer ' || n, 'B2C'
+insert into customer (customer_id, name, customer_type)
+select 'CA.' || to_char(999 + n, 'fm000g000g000', 'nls_numeric_characters='',.'''),
+       case when n <= 90000 then 'Residential customer ' || n
+            else 'Business customer ' || (n - 90000) end,
+       case when n <= 90000 then 'B2C' else 'B2B' end
 from  (select (a.n - 1) * 300 + b.n as n
-       from  (select level as n from dual connect by level <= 300) a
+       from  (select level as n from dual connect by level <= 301) a
        cross join (select level as n from dual connect by level <= 300) b);
-
-insert into customer (cust_code, name, customer_type)
-select 'B' || lpad(level, 5, '0'), 'Business customer ' || level, 'B2B'
-from   dual connect by level <= 300;
 commit;
 
 -- ---------------------------------------------------------------------
 -- Step 3: one service per customer
+--   n is the customer's position: 1 for CA.000.001.000
 --   B2C: INTERNET 50/100/300 Mbps; every 20th DISCONNECTED, every 100th (+1) PENDING
 --   B2B: INTERNET or VPN 1/10 Gbps; every 10th PENDING
 -- ---------------------------------------------------------------------
@@ -203,24 +204,27 @@ insert into service (customer_id, service_type, bandwidth_mbps, status, activate
 select customer_id, service_type, bandwidth_mbps, status,
        case status
          when 'PENDING'      then null
-         when 'DISCONNECTED' then date '2019-01-01' + mod(ora_hash(customer_id), 1500)
-         else                     date '2019-01-01' + mod(ora_hash(customer_id), 2880)
+         when 'DISCONNECTED' then date '2019-01-01' + mod(ora_hash(n), 1500)
+         else                     date '2019-01-01' + mod(ora_hash(n), 2880)
        end
 from (
-  select customer_id,
+  select customer_id, n,
          case when customer_type = 'B2C'      then 'INTERNET'
-              when mod(customer_id, 3) = 0    then 'INTERNET'
+              when mod(n, 3) = 0    then 'INTERNET'
               else 'VPN' end                                    as service_type,
          case when customer_type = 'B2C'
-              then case mod(customer_id, 3) when 0 then 50 when 1 then 100 else 300 end
-              else case mod(customer_id, 2) when 0 then 1000 else 10000 end
+              then case mod(n, 3) when 0 then 50 when 1 then 100 else 300 end
+              else case mod(n, 2) when 0 then 1000 else 10000 end
          end                                                    as bandwidth_mbps,
-         case when customer_type = 'B2C' and mod(customer_id, 20)  = 0 then 'DISCONNECTED'
-              when customer_type = 'B2C' and mod(customer_id, 100) = 1 then 'PENDING'
-              when customer_type = 'B2B' and mod(customer_id, 10)  = 0 then 'PENDING'
+         case when customer_type = 'B2C' and mod(n, 20)  = 0 then 'DISCONNECTED'
+              when customer_type = 'B2C' and mod(n, 100) = 1 then 'PENDING'
+              when customer_type = 'B2B' and mod(n, 10)  = 0 then 'PENDING'
               else 'ACTIVE' end                                 as status
-  from   customer
-);
+  from  (select customer_id, customer_type,
+                to_number(replace(substr(customer_id, 4), '.')) - 999 as n
+         from   customer)
+)
+order  by n;
 commit;
 
 -- ---------------------------------------------------------------------
@@ -290,27 +294,32 @@ commit;
 -- Step 6: resource orders and order items
 --   NEW order for every service (COMPLETED, or IN_PROGRESS for PENDING)
 --   DISCONNECT order for every DISCONNECTED service
+--   Order numbers look like the source system's: RO.010.000.000 and up, oldest first
 -- ---------------------------------------------------------------------
-insert into resource_order (customer_id, service_id, order_type, status, created_at, completed_at)
-select s.customer_id, s.service_id, 'NEW',
-       case when g.status = 'PENDING' then 'IN_PROGRESS' else 'COMPLETED' end,
-       case when g.status = 'PENDING'
-            then cast(date '2026-12-01' + mod(s.service_id, 20) as timestamp)
-            else cast(g.activated_at - 3 as timestamp)
-       end,
-       case when g.status = 'PENDING' then null
-            else cast(g.activated_at as timestamp)
-       end
-from   gen_plan g
-join   service s on s.service_id = g.service_id;
-
-insert into resource_order (customer_id, service_id, order_type, status, created_at, completed_at)
-select s.customer_id, s.service_id, 'DISCONNECT', 'COMPLETED',
-       cast(sp.assigned_to - 2 as timestamp),
-       cast(sp.assigned_to as timestamp)
-from   service_port sp
-join   service s on s.service_id = sp.service_id
-where  sp.assigned_to is not null;
+insert into resource_order (order_id, customer_id, service_id, order_type, status, created_at, completed_at)
+select 'RO.' || to_char(9999999 + row_number() over (order by created_at, service_id),
+                        'fm000g000g000', 'nls_numeric_characters='',.'''),
+       customer_id, service_id, order_type, status, created_at, completed_at
+from (
+  select s.customer_id, s.service_id, 'NEW' as order_type,
+         case when g.status = 'PENDING' then 'IN_PROGRESS' else 'COMPLETED' end as status,
+         case when g.status = 'PENDING'
+              then cast(date '2026-12-01' + mod(s.service_id, 20) as timestamp)
+              else cast(g.activated_at - 3 as timestamp)
+         end as created_at,
+         case when g.status = 'PENDING' then null
+              else cast(g.activated_at as timestamp)
+         end as completed_at
+  from   gen_plan g
+  join   service s on s.service_id = g.service_id
+  union all
+  select s.customer_id, s.service_id, 'DISCONNECT', 'COMPLETED',
+         cast(sp.assigned_to - 2 as timestamp),
+         cast(sp.assigned_to as timestamp)
+  from   service_port sp
+  join   service s on s.service_id = sp.service_id
+  where  sp.assigned_to is not null
+);
 
 -- Items: NEW -> ASSIGN (DONE) or RESERVE (PENDING); DISCONNECT -> RELEASE (DONE)
 insert into order_item (order_id, port_id, action, status)

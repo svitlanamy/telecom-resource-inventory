@@ -13,6 +13,7 @@ The main design choices in this project: the problem, the options, and why I cho
 | 7 | [Checksum query: a join instead of EXISTS](#7-checksum-query-a-join-instead-of-exists) | Tuning |
 | 8 | [Split the port location view with UNION ALL](#8-split-the-port-location-view-with-union-all) | Tuning |
 | 9 | [A slot can be reused after a card is removed](#9-a-slot-can-be-reused-after-a-card-is-removed) | Schema |
+| 10 | [Order and customer numbers come from the source system](#10-order-and-customer-numbers-come-from-the-source-system) | Schema |
 
 ## 1. Slot numbers are unique within their parent
 
@@ -148,3 +149,17 @@ Each time comes from one normal run on the same data. The times inside the plans
 **Why:** a card swap works, the history stays, and two working cards still cannot share a slot.
 
 **Trade-off:** the old constraint also served as the index for the foreign key, so `slot_id` now needs an index of its own.
+
+## 10. Order and customer numbers come from the source system
+
+**Problem:** orders and customers are created in another system and arrive in daily files. With a key generated here, nothing shows that an order was already loaded, so loading a file twice could create it twice.
+
+**Options:**
+- Keep a generated number as the key and store the source number in a unique column
+- Use the source number as the primary key
+
+**Decision:** the source number is the primary key, such as `RO.010.000.000` for an order and `CA.000.001.000` for a customer. A check constraint enforces the format.
+
+**Why:** the same order cannot be stored twice, both systems use the same number, and loading an order needs no lookup to translate the customer's number.
+
+**Trade-off:** a text key is longer than a number, so the tables and indexes that refer to it take more space. The key also depends on the source system never changing or reusing a number.

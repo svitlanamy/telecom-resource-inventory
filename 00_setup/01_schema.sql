@@ -131,20 +131,20 @@ create table port (
 -- Customers and services
 -- =====================================================================
 
+-- The customer number comes from the source system, such as CA.000.001.000
 create table customer (
-  customer_id    number generated always as identity,
-  cust_code      varchar2(20)  not null,
+  customer_id    varchar2(14)  not null,
   name           varchar2(200) not null,
   customer_type  varchar2(3)   not null,
   created_at     timestamp     default systimestamp not null,
   constraint pk_customer      primary key (customer_id),
-  constraint uq_customer_code unique (cust_code),
+  constraint ck_customer_id   check (regexp_like(customer_id, '^CA\.\d{3}\.\d{3}\.\d{3}$')),
   constraint ck_customer_type check (customer_type in ('B2C', 'B2B'))
 );
 
 create table service (
   service_id      number generated always as identity,
-  customer_id     number       not null,
+  customer_id     varchar2(14) not null,
   service_type    varchar2(20) not null,
   bandwidth_mbps  number(6)    not null,
   status          varchar2(20) default 'PENDING' not null,
@@ -183,16 +183,18 @@ create unique index uq_service_port_active on service_port (
 -- =====================================================================
 
 -- A request to set up, change or stop a service
+-- The order number comes from the source system, such as RO.010.000.000
 -- (05_partitioning shows a monthly-partitioned version of this table)
 create table resource_order (
-  order_id      number generated always as identity,
-  customer_id   number       not null,
+  order_id      varchar2(14) not null,
+  customer_id   varchar2(14) not null,
   service_id    number,                      -- can be empty until a NEW order creates the service
   order_type    varchar2(20) not null,
   status        varchar2(20) default 'NEW' not null,
   created_at    timestamp    default systimestamp not null,
   completed_at  timestamp,
   constraint pk_resource_order       primary key (order_id),
+  constraint ck_order_id             check (regexp_like(order_id, '^RO\.\d{3}\.\d{3}\.\d{3}$')),
   constraint fk_order_customer       foreign key (customer_id) references customer (customer_id),
   -- the service must belong to the customer on the order (not checked while service_id is NULL)
   constraint fk_order_service        foreign key (service_id, customer_id)
@@ -207,7 +209,7 @@ create table resource_order (
 -- One step of an order on one port
 create table order_item (
   item_id   number generated always as identity,
-  order_id  number       not null,
+  order_id  varchar2(14) not null,
   port_id   number       not null,
   action    varchar2(10) not null,
   status    varchar2(10) default 'PENDING' not null,
