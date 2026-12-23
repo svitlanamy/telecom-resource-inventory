@@ -1,4 +1,5 @@
 # 02_discovery_feed/load_scan.py
+# It was written to practice python-SQL integration but mostly on Oracle side logic
 # delta load: loads one daily scan file into the inventory,
 # then moves the file to the archive folder.
 # a file that was already loaded is refused, so nothing is loaded twice.
