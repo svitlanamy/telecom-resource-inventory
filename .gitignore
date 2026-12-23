@@ -1,0 +1,15 @@
+# Local settings and credentials
+.env
+.env.*
+.vscode/
+.idea/
+
+# Oracle output and exports
+*.log
+*.lst
+*.dmp
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
