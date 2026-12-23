@@ -114,7 +114,7 @@ declare
 
   type t_numbers is table of pls_integer;
   c_huawei_service_slots constant t_numbers :=
-    t_numbers(1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13, 14, 15, 16, 17, 18, 19);
+    t_numbers(1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13, 14, 15, 16, 17, 18);
 
   -- Nested path in one of three legacy formats: 2/1, 2.1 or 2-1
   function nested_path (p_slot pls_integer, p_sub pls_integer) return varchar2 is
@@ -200,16 +200,16 @@ begin
       v_host   := 'CAN-S' || s || '-0' || n;
       v_vendor := case mod(s, 2) when 0 then 'HUAWEI' else 'Huawei Technologies' end;
       for sl in 9 .. 10 loop
-        add_card('MA5800-X17', 'MSAN', to_char(sl), 'CONTROLLER', 'MPLA control board 8x10GE');
-        add_ports(to_char(sl), 8, '10GE');
+        add_card('MA5600T', 'MSAN', to_char(sl), 'CONTROLLER', 'SCUN control board 4x1GE');
+        add_ports(to_char(sl), 4, '1GE');
       end loop;
       for i in 1 .. 12 loop
         if s = 103 and n = 3 and i = 5 then
           -- Problem: same serial number as the previous card (data entry error)
-          add_card('MA5800-X17', 'MSAN', to_char(c_huawei_service_slots(i)), 'LINE_CARD',
+          add_card('MA5600T', 'MSAN', to_char(c_huawei_service_slots(i)), 'LINE_CARD',
                    'VDSL2 board 64 lines', 'LG' || lpad(g_serial, 8, '0'));
         else
-          add_card('MA5800-X17', 'MSAN', to_char(c_huawei_service_slots(i)), 'LINE_CARD',
+          add_card('MA5600T', 'MSAN', to_char(c_huawei_service_slots(i)), 'LINE_CARD',
                    'VDSL2 board 64 lines');
         end if;
         add_ports(to_char(c_huawei_service_slots(i)), 64, 'VDSL2');

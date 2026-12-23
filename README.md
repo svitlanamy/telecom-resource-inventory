@@ -7,7 +7,7 @@ The setup scripts build the schema and load a generated data set of 50 sites, 25
 ## Highlights
 
 - **Query tuning, 1 min 43 s to 0.21 s:** I replaced a correlated `EXISTS` with a join, then rewrote a view that was creating 78 million rows. [Results and execution plans](docs/decisions.md#8-split-the-port-location-view-with-union-all)
-- **Migration where every row is accounted for:** 27,802 of 27,958 legacy ports loaded, and the other 156 were logged with a reason. [Why bad rows go to error tables](docs/decisions.md#5-bad-rows-go-to-error-tables)
+- **Migration where every row is accounted for:** 27,642 of 27,798 legacy ports loaded, and the other 156 were logged with a reason. [Why bad rows go to error tables](docs/decisions.md#5-bad-rows-go-to-error-tables)
 - **Business rules in the database:** an order cannot point to another customer's service. [How a composite foreign key does it](docs/decisions.md#3-an-orders-service-must-belong-to-the-orders-customer)
 - **Same input, same result:** two runs of the migration rejected different cards, so I gave duplicates a fixed rule. [The problem and the fix](docs/decisions.md#6-duplicate-serial-number-the-first-position-wins)
 
@@ -71,7 +71,7 @@ The last script checks that every source row was either loaded or rejected with 
 | --- | --- | --- | --- | --- |
 | Devices | 50 | 49 | 1 | PASS |
 | Cards | 685 | 670 | 15 | PASS |
-| Ports | 27,958 | 27,802 | 156 | PASS |
+| Ports | 27,798 | 27,642 | 156 | PASS |
 
 It also compares port types and statuses with the export (0 mismatches) and matches a checksum of all loaded ports. The migration can be run again: it replaces its previous load.
 

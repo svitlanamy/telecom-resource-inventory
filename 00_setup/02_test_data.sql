@@ -8,8 +8,8 @@
 --   Copper access nodes (CAN), simplified from real platforms:
 --     * Alcatel-Lucent 7302 ISAM FD: 2 NT (control) slots + 18 LT (line) slots;
 --       NT card with 4 x 1GE uplinks (assumed), 48-port VDSL2 line card
---     * Huawei MA5800-X17: control board slots 9-10, service slots 1-8 and 11-19;
---       MPLA control board with 8 x 10GE uplinks, VDSL2 board with 64 lines
+--     * Huawei MA5600T: control board slots 9-10, service slots 1-8 and 11-18;
+--       SCUN control board with 4 x 1GE uplinks, VDSL2 board with 64 lines
 --     12 line slots are filled on each node, the rest are free capacity.
 --   Edge concentrators, with nested cards (card -> sub-slot -> module):
 --     * Cisco ASR 9006: 2 RSP slots + 4 line card slots (3 filled);
@@ -37,10 +37,10 @@ declare
   v_sub     number;
   v_module  number;
 
-  -- Huawei MA5800-X17 service slots: 1-8 and 11-19 (9 and 10 are control boards)
+  -- Huawei MA5600T service slots: 1-8 and 11-18 (9 and 10 are control boards)
   type t_numbers is table of pls_integer;
   c_huawei_service_slots constant t_numbers :=
-    t_numbers(1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13, 14, 15, 16, 17, 18, 19);
+    t_numbers(1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13, 14, 15, 16, 17, 18);
 
   function new_device (p_host varchar2, p_role varchar2, p_vendor varchar2,
                        p_model varchar2, p_site varchar2) return number is
@@ -111,14 +111,14 @@ begin
         end loop;
       else
         v_dev := new_device('can-' || lower(v_site) || '-0' || n, 'COPPER_ACCESS_NODE',
-                            'Huawei', 'MA5800-X17', v_site);
+                            'Huawei', 'MA5600T', v_site);
         -- Control board slots 9-10 with uplinks
         for sl in 9 .. 10 loop
           v_slot := new_slot(v_dev, null, sl);
-          v_card := new_card(v_slot, 'CONTROLLER', 'MPLA control board 8x10GE');
-          new_ports(v_card, 8, '10GE');
+          v_card := new_card(v_slot, 'CONTROLLER', 'SCUN control board 4x1GE');
+          new_ports(v_card, 4, '1GE');
         end loop;
-        -- Service slots: create all 17, fill the first 12
+        -- Service slots: create all 16, fill the first 12
         for i in 1 .. c_huawei_service_slots.count loop
           v_slot := new_slot(v_dev, null, c_huawei_service_slots(i));
           if i <= 12 then

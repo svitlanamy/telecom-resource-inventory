@@ -2,6 +2,15 @@
 
 Improvements to the project, newest first. The reasons behind the bigger choices are in [docs/decisions.md](docs/decisions.md).
 
+## 2026-12-23
+
+### Test data
+
+**Changed**
+- The Huawei copper nodes are now the MA5600T, which takes VDSL2 boards; the MA5800 is a fiber platform. They have 16 service slots instead of 17, and SCUN control boards with 4 x 1GE ports instead of 8 x 10GE.
+- The migration now loads 27,642 of 27,798 ports; the other 156 are still logged with a reason. The tuning results in decisions 7 and 8 were measured before this change.
+- The daily scan uses sites 034 and 030 instead of 002 and 018, because the new port numbering moved the services to other ports.
+
 ## 2026-12-22
 
 ### Network discovery feed (section 02, in progress)

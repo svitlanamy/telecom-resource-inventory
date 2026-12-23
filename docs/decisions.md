@@ -82,7 +82,7 @@ The main design choices in this project: the problem, the options, and why I cho
 | --- | --- | --- | --- |
 | Devices | 50 | 49 | 1 |
 | Cards | 685 | 670 | 15 |
-| Ports | 27,958 | 27,802 | 156 |
+| Ports | 27,798 | 27,642 | 156 |
 
 ## 6. Duplicate serial number: the first position wins
 

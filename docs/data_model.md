@@ -1,6 +1,6 @@
 # Data model: telecom resource inventory
 
-The database tracks network equipment of two kinds, copper access nodes (Alcatel-Lucent 7302 ISAM, Huawei MA5800) and edge concentrators (Cisco ASR 9000, Juniper MX): what is installed where, the customers and services that use it, and the orders that reserve or release equipment for those services.
+The database tracks network equipment of two kinds, copper access nodes (Alcatel-Lucent 7302 ISAM, Huawei MA5600T) and edge concentrators (Cisco ASR 9000, Juniper MX): what is installed where, the customers and services that use it, and the orders that reserve or release equipment for those services.
 
 ## The big picture
 

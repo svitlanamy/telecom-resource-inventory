@@ -13,3 +13,6 @@
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Claude's drafts, kept on this computer only
+claude_drafts/

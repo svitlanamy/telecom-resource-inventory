@@ -4,8 +4,8 @@
 -- Run after 00_setup and 01_migration. Re-runnable: truncates staging first.
 --
 -- The scan covers four devices:
---   edge-site-002-01   answered
---   edge-site-018-01   answered
+--   edge-site-034-01   answered
+--   edge-site-030-01   answered
 --   edge-site-001-02   answered, new in the network
 --   edge-site-004-01   did not answer
 --
@@ -85,24 +85,24 @@ declare
     add_ports(p_slot || '/1', 1, '100GE');
   end;
 begin
-  add_device('edge-site-002-01', 'SITE-002', 'Y');
-  add_card('10', 'CONTROLLER', 'Switch control board', 'SN00000124');
-  add_card('11', 'CONTROLLER', 'Switch control board', 'SN00000125');
-  add_line_card(0, 126, '1,3');
-  add_line_card(1, 129);
-  add_line_card(2, 132, '6');
-  add_line_card(3, 135, '5,6');
+  add_device('edge-site-034-01', 'SITE-034', 'Y');
+  add_card('10', 'CONTROLLER', 'Switch control board', 'SN00002316');
+  add_card('11', 'CONTROLLER', 'Switch control board', 'SN00002317');
+  add_line_card(0, 2318);
+  add_line_card(1, 2321, '2');
+  add_line_card(2, 2324, '4');
+  add_line_card(3, 2327, '6');
 
-  add_device('edge-site-018-01', 'SITE-018', 'Y');
-  add_card('10', 'CONTROLLER', 'Switch control board', 'SN00001220');
-  add_card('11', 'CONTROLLER', 'Switch control board', 'SN00001221');
-  add_line_card(0, 1222, '7');
-  add_line_card(1, 1225, '6');
-  add_line_card(2, 1228, '2,6,9,10');
-  add_line_card(3, 1231, '2');
-  -- port 1/0/2 is already broken in the inventory
+  add_device('edge-site-030-01', 'SITE-030', 'Y');
+  add_card('10', 'CONTROLLER', 'Switch control board', 'SN00002042');
+  add_card('11', 'CONTROLLER', 'Switch control board', 'SN00002043');
+  add_line_card(0, 2044, '3');
+  add_line_card(1, 2047, '1,6');
+  add_line_card(2, 2050, '7');
+  add_line_card(3, 2053, '5,10');
+  -- port 0/0/1 is already broken in the inventory
   update scan_port_stg set link_state = 'fault'
-  where  hostname = v_host and slot_path = '1/0' and port_number = '2';
+  where  hostname = v_host and slot_path = '0/0' and port_number = '1';
 end;
 /
 
@@ -128,44 +128,44 @@ select timestamp '2026-12-22 02:00:00', 'EDGE-SITE-001-02', '0/0', to_char(level
 from   dual connect by level <= 10;
 
 -- 3. A card was removed, and no customer uses it: mark it DECOMMISSIONED
-delete from scan_card_stg where serial_number = 'SN00000131';
-delete from scan_port_stg where hostname = 'EDGE-SITE-002-01' and slot_path = '1/1';
+delete from scan_card_stg where serial_number = 'SN00002323';
+delete from scan_port_stg where hostname = 'EDGE-SITE-034-01' and slot_path = '1/1';
 
--- 4. A card is missing, but port 6 on it has an active service: report it
-delete from scan_card_stg where serial_number = 'SN00000133';
-delete from scan_port_stg where hostname = 'EDGE-SITE-002-01' and slot_path = '2/0';
+-- 4. A card is missing, but port 4 on it has an active service: report it
+delete from scan_card_stg where serial_number = 'SN00002325';
+delete from scan_port_stg where hostname = 'EDGE-SITE-034-01' and slot_path = '2/0';
 
 -- 5. A card was swapped: new serial number in the same place
-update scan_card_stg set serial_number = 'SN90000001' where serial_number = 'SN00000130';
+update scan_card_stg set serial_number = 'SN90000001' where serial_number = 'SN00002319';
 
 -- 6. A card was moved: same serial number, now in the new device
-update scan_card_stg set hostname = 'EDGE-SITE-001-02', slot_path = '0/1' where serial_number = 'SN00001233';
+update scan_card_stg set hostname = 'EDGE-SITE-001-02', slot_path = '0/1' where serial_number = 'SN00002055';
 update scan_port_stg set hostname = 'EDGE-SITE-001-02', slot_path = '0/1'
-where  hostname = 'EDGE-SITE-018-01' and slot_path = '3/1';
+where  hostname = 'EDGE-SITE-030-01' and slot_path = '3/1';
 
 -- 7. A free port broke: FREE -> FAULTY
 update scan_port_stg set link_state = 'fault'
-where  hostname = 'EDGE-SITE-002-01' and slot_path = '0/0' and port_number = '9';
+where  hostname = 'EDGE-SITE-034-01' and slot_path = '1/0' and port_number = '9';
 
 -- 8. A broken port was repaired: FAULTY -> FREE
 update scan_port_stg set link_state = 'down'
-where  hostname = 'EDGE-SITE-018-01' and slot_path = '1/0' and port_number = '2';
+where  hostname = 'EDGE-SITE-030-01' and slot_path = '0/0' and port_number = '1';
 
 -- 9. A port with an active service broke: report it
 update scan_port_stg set link_state = 'fault'
-where  hostname = 'EDGE-SITE-002-01' and slot_path = '3/0' and port_number = '5';
+where  hostname = 'EDGE-SITE-034-01' and slot_path = '3/0' and port_number = '6';
 
 -- 10. A port is FREE in the inventory, but its link is up: report it
 update scan_port_stg set link_state = 'up'
-where  hostname = 'EDGE-SITE-018-01' and slot_path = '3/0' and port_number = '8';
+where  hostname = 'EDGE-SITE-030-01' and slot_path = '3/0' and port_number = '8';
 
 -- 11. A port was scanned twice: the newest row wins, so nothing changes
 insert into scan_port_stg
-values (timestamp '2026-12-22 01:00:00', 'EDGE-SITE-018-01', '2/0', '2', '10GE', 'down');
+values (timestamp '2026-12-22 01:00:00', 'EDGE-SITE-030-01', '2/0', '7', '10GE', 'down');
 
 -- 12. A link state nobody knows: rejected into an error table
 update scan_port_stg set link_state = '???'
-where  hostname = 'EDGE-SITE-018-01' and slot_path = '0/0' and port_number = '4';
+where  hostname = 'EDGE-SITE-030-01' and slot_path = '0/0' and port_number = '4';
 
 commit;
 
