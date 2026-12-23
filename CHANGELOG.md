@@ -13,7 +13,7 @@ Improvements to the project, newest first. The reasons behind the bigger choices
 
 **Changed**
 - The daily scan now arrives as CSV files instead of being generated in SQL. The load covers port statuses.
-- The port status merge is a procedure that Python calls.
+- The port status logic is in a package, `pkg_discovery`, with one public procedure that Python calls.
 
 ### Orders and customers
 

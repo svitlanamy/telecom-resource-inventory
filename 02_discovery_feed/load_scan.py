@@ -32,7 +32,7 @@ engine = create_engine("oracle+oracledb://localhost:1521/?service_name=FREEPDB1"
 with engine.begin() as connection:
     connection.execute(text("delete from scan_port_stg"))
     scan.to_sql("scan_port_stg", connection, if_exists="append", index=False)
-    connection.execute(text("begin merge_port_status(:file_name); end;"), {"file_name": file_name})
+    connection.execute(text("begin pkg_discovery.process_port_scan(:file_name); end;"), {"file_name": file_name})
 
 print(file_name, "loaded,", len(scan), "rows")
 

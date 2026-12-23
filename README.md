@@ -33,7 +33,8 @@ See [docs/data_model.md](docs/data_model.md) for the tables and rules. Both diag
 | `01_migration/02_migrate_inventory.sql` | Cleans the export and loads devices, slots, cards and ports |
 | `01_migration/03_reconcile.sql` | Checks the loaded data against the export |
 | `02_discovery_feed/01_staging_tables.sql` | Staging table for a daily scan, and a log of loaded files (section in progress) |
-| `02_discovery_feed/02_merge_port_status.sql` | Cleaning view and merge procedure for port statuses |
+| `02_discovery_feed/02_scan_views.sql` | Views that clean the scan and report broken ports in use |
+| `02_discovery_feed/03_pkg_discovery.sql` | Package `pkg_discovery`: merges port statuses and logs the file |
 | `02_discovery_feed/load_scan.py` | Delta load: loads one scan file, runs the merge and archives the file |
 | `02_discovery_feed/scans/` | Daily port scans as CSV files, one per day |
 | `03_orders_etl/incoming/` | Daily customers and orders as JSON files (section in progress) |
@@ -89,7 +90,8 @@ After section 01, run in SQL*Plus:
 
 ```
 @02_discovery_feed/01_staging_tables.sql
-@02_discovery_feed/02_merge_port_status.sql
+@02_discovery_feed/02_scan_views.sql
+@02_discovery_feed/03_pkg_discovery.sql
 ```
 
 Then in a terminal, from the project folder (the script connects as user `portfolio`; change the name in the script if yours is different):
