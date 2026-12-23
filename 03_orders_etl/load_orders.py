@@ -1,5 +1,5 @@
 # 03_orders_etl/load_orders.py
-# etl: reads new orders from a json file, cleans and checks them in pandas,
+# etl: reads NEW and DISCONNECT orders from a json file, cleans and checks them in pandas,
 # and loads only the good, new ones. bad rows go to a file with the reason.
 # running the same file again loads nothing.
 # run load_customers.py first: an order needs its customer in the database.
@@ -23,10 +23,11 @@ password = getpass.getpass("oracle password: ")
 engine = create_engine("oracle+oracledb://localhost:1521/?service_name=FREEPDB1",
                        connect_args={"user": "portfolio", "password": password})
 
-# 1. extract: read the file, and the orders and customers we already have
+# 1. extract: read the file, and the orders, customers and working services we already have
 orders = pd.read_json(file_path, convert_dates=False)
 existing = pd.read_sql("select order_id from resource_order", engine)
 customers = pd.read_sql("select customer_id from customer", engine)
+services = pd.read_sql("select service_id, customer_id from service where status in ('ACTIVE', 'SUSPENDED')", engine)
 print("extract:", len(orders), "rows in the file")
 
 # 2. transform
@@ -38,16 +39,32 @@ orders["order_type"] = orders["order_type"].str.strip().str.upper()
 # text to date; "coerce" makes a missing or wrong date empty instead of stopping
 orders["created_at"] = pd.to_datetime(orders["created_at"], format="%Y-%m-%d %H:%M:%S", errors="coerce")
 
+# the service number; a file with only NEW orders may not have this column
+if "service_id" not in orders:
+    orders["service_id"] = None
+orders["service_id"] = pd.to_numeric(orders["service_id"], errors="coerce")
+
+# left join to services: "_merge" is "both" when the customer really has this service
+orders = orders.merge(services, on=["service_id", "customer_id"], how="left", indicator=True)
+
 # check: write a reason next to every bad row
 good_id = orders["order_id"].str.fullmatch(r"RO\.\d{3}\.\d{3}\.\d{3}", na=False)
-good_type = orders["order_type"] == "NEW"   # MODIFY and DISCONNECT also need a service, not handled yet
+good_type = orders["order_type"].isin(["NEW", "DISCONNECT"])   # MODIFY is not handled yet
 good_customer = orders["customer_id"].isin(customers["customer_id"])
+
+# a DISCONNECT order needs a working service of this customer; a NEW order has no service yet
+bad_disconnect = (orders["order_type"] == "DISCONNECT") & (orders["_merge"] != "both")
+bad_new = (orders["order_type"] == "NEW") & orders["service_id"].notna()
 
 orders["reason"] = ""
 orders.loc[orders["created_at"].isna(), "reason"] = "date is missing or wrong"
+orders.loc[bad_disconnect, "reason"] = "customer has no such active service"
+orders.loc[bad_new, "reason"] = "NEW order must not have a service"
 orders.loc[~good_customer, "reason"] = "unknown customer"   # ~ means not
-orders.loc[~good_type, "reason"] = "order type is not NEW"
+orders.loc[~good_type, "reason"] = "unknown order type"
 orders.loc[~good_id, "reason"] = "bad order id"
+
+orders = orders.drop(columns="_merge")
 
 # split: bad rows and good rows
 rejected = orders[orders["reason"] != ""]

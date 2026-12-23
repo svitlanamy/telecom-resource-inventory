@@ -39,7 +39,7 @@ See [docs/data_model.md](docs/data_model.md) for the tables and rules. Both diag
 | `02_discovery_feed/scans/` | Daily port scans as CSV files, one per day |
 | `03_orders_etl/incoming/` | Daily customers and orders as JSON files (section in progress) |
 | `03_orders_etl/load_customers.py` | ETL in pandas: cleans and checks new customers, then loads them |
-| `03_orders_etl/load_orders.py` | The same for new orders; also checks that the customer exists |
+| `03_orders_etl/load_orders.py` | The same for `NEW` and `DISCONNECT` orders; also checks the customer and the service |
 | `03_orders_etl/pkg_service_provisioning.sql` | Package that reserves a port, connects the service and disconnects it |
 | `docs/data_model.md` | Data model description and diagrams |
 | `docs/decisions.md` | Design decisions and the reasons for them |
