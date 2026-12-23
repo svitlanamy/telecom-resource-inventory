@@ -19,7 +19,7 @@
 -- Customers and services
 --   90,000 B2C customers with VDSL2 internet on copper lines
 --   300 B2B customers with internet or VPN on edge 10GE ports
---   Statuses: mostly ACTIVE, some DISCONNECTED (with history), some PENDING
+--   Statuses: mostly Active, some Disconnected (with history), some Pending
 --   (open orders with reserved ports)
 -- =====================================================================
 set serveroutput on
@@ -197,14 +197,14 @@ commit;
 -- ---------------------------------------------------------------------
 -- Step 3: one service per customer
 --   n is the customer's position: 1 for CA.000.001.000
---   B2C: INTERNET 50/100/300 Mbps; every 20th DISCONNECTED, every 100th (+1) PENDING
---   B2B: INTERNET or VPN 1/10 Gbps; every 10th PENDING
+--   B2C: INTERNET 50/100/300 Mbps; every 20th Disconnected, every 100th (+1) Pending
+--   B2B: INTERNET or VPN 1/10 Gbps; every 10th Pending
 -- ---------------------------------------------------------------------
 insert into service (customer_id, service_type, bandwidth_mbps, status, activated_at)
 select customer_id, service_type, bandwidth_mbps, status,
        case status
-         when 'PENDING'      then null
-         when 'DISCONNECTED' then date '2019-01-01' + mod(ora_hash(n), 1500)
+         when 'Pending'      then null
+         when 'Disconnected' then date '2019-01-01' + mod(ora_hash(n), 1500)
          else                     date '2019-01-01' + mod(ora_hash(n), 2880)
        end
 from (
@@ -216,10 +216,10 @@ from (
               then case mod(n, 3) when 0 then 50 when 1 then 100 else 300 end
               else case mod(n, 2) when 0 then 1000 else 10000 end
          end                                                    as bandwidth_mbps,
-         case when customer_type = 'B2C' and mod(n, 20)  = 0 then 'DISCONNECTED'
-              when customer_type = 'B2C' and mod(n, 100) = 1 then 'PENDING'
-              when customer_type = 'B2B' and mod(n, 10)  = 0 then 'PENDING'
-              else 'ACTIVE' end                                 as status
+         case when customer_type = 'B2C' and mod(n, 20)  = 0 then 'Disconnected'
+              when customer_type = 'B2C' and mod(n, 100) = 1 then 'Pending'
+              when customer_type = 'B2B' and mod(n, 10)  = 0 then 'Pending'
+              else 'Active' end                                 as status
   from  (select customer_id, customer_type,
                 to_number(replace(substr(customer_id, 4), '.')) - 999 as n
          from   customer)
@@ -231,7 +231,7 @@ commit;
 -- Step 4: a helper "plan" table: which port each service gets
 --   B2C services -> VDSL2 copper lines; B2B services -> 10GE ports on edge modules
 --   Ports are spread across devices with ORA_HASH (deterministic "shuffle").
---   ACTIVE services first, then PENDING (reserved), then DISCONNECTED
+--   Active services first, then Pending (reserved), then Disconnected
 --   (they used a port in the past; that port is Free again now).
 -- ---------------------------------------------------------------------
 begin
@@ -247,7 +247,7 @@ with svc as (
          case c.customer_type when 'B2C' then 'COPPER' else 'EDGE' end as port_pool,
          row_number() over (
            partition by c.customer_type
-           order by case s.status when 'ACTIVE' then 1 when 'PENDING' then 2 else 3 end,
+           order by case s.status when 'Active' then 1 when 'Pending' then 2 else 3 end,
                     s.service_id) as rn
   from   service s
   join   customer c on c.customer_id = s.customer_id
@@ -272,18 +272,18 @@ join   prt on prt.port_pool = svc.port_pool and prt.rn = svc.rn;
 -- ---------------------------------------------------------------------
 insert into service_port (service_id, port_id, assigned_from, assigned_to)
 select service_id, port_id, activated_at,
-       case when status = 'DISCONNECTED'
+       case when status = 'Disconnected'
             then activated_at + 300 + mod(service_id, 600)   -- released between 2019 and 2025
        end
 from   gen_plan
-where  status in ('ACTIVE', 'DISCONNECTED');
+where  status in ('Active', 'Disconnected');
 
 -- Port status follows the plan
 update port p set p.status = 'In-Service'
-where  p.port_id in (select port_id from gen_plan where status = 'ACTIVE');
+where  p.port_id in (select port_id from gen_plan where status = 'Active');
 
 update port p set p.status = 'Reserved'
-where  p.port_id in (select port_id from gen_plan where status = 'PENDING');
+where  p.port_id in (select port_id from gen_plan where status = 'Pending');
 
 -- A few broken ports among the free ones
 update port set status = 'Faulty'
@@ -292,8 +292,8 @@ commit;
 
 -- ---------------------------------------------------------------------
 -- Step 6: resource orders and order items
---   NEW order for every service (COMPLETED, or IN_PROGRESS for PENDING)
---   DISCONNECT order for every DISCONNECTED service
+--   NEW order for every service (Completed, or In-Progress for Pending)
+--   DISCONNECT order for every Disconnected service
 --   Order numbers look like the source system's: RO.010.000.000 and up, oldest first
 -- ---------------------------------------------------------------------
 insert into resource_order (order_id, customer_id, service_id, order_type, status, created_at, completed_at)
@@ -302,18 +302,18 @@ select 'RO.' || to_char(9999999 + row_number() over (order by created_at, servic
        customer_id, service_id, order_type, status, created_at, completed_at
 from (
   select s.customer_id, s.service_id, 'NEW' as order_type,
-         case when g.status = 'PENDING' then 'IN_PROGRESS' else 'COMPLETED' end as status,
-         case when g.status = 'PENDING'
+         case when g.status = 'Pending' then 'In-Progress' else 'Completed' end as status,
+         case when g.status = 'Pending'
               then cast(date '2026-12-01' + mod(s.service_id, 20) as timestamp)
               else cast(g.activated_at - 3 as timestamp)
          end as created_at,
-         case when g.status = 'PENDING' then null
+         case when g.status = 'Pending' then null
               else cast(g.activated_at as timestamp)
          end as completed_at
   from   gen_plan g
   join   service s on s.service_id = g.service_id
   union all
-  select s.customer_id, s.service_id, 'DISCONNECT', 'COMPLETED',
+  select s.customer_id, s.service_id, 'DISCONNECT', 'Completed',
          cast(sp.assigned_to - 2 as timestamp),
          cast(sp.assigned_to as timestamp)
   from   service_port sp
@@ -321,14 +321,14 @@ from (
   where  sp.assigned_to is not null
 );
 
--- Items: NEW -> ASSIGN (DONE) or RESERVE (PENDING); DISCONNECT -> RELEASE (DONE)
+-- Items: NEW -> ASSIGN (Done) or RESERVE (Pending); DISCONNECT -> RELEASE (Done)
 insert into order_item (order_id, port_id, action, status)
 select o.order_id, g.port_id,
        case when o.order_type = 'DISCONNECT' then 'RELEASE'
-            when g.status = 'PENDING'        then 'RESERVE'
+            when g.status = 'Pending'        then 'RESERVE'
             else 'ASSIGN' end,
-       case when g.status = 'PENDING' and o.order_type = 'NEW' then 'PENDING'
-            else 'DONE' end
+       case when g.status = 'Pending' and o.order_type = 'NEW' then 'Pending'
+            else 'Done' end
 from   resource_order o
 join   gen_plan g on g.service_id = o.service_id;
 commit;

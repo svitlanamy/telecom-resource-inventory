@@ -30,7 +30,7 @@ Improvements to the project, newest first. The reasons behind the bigger choices
 
 **Changed**
 - The table that translates legacy values is now `dict_map_src_target_value`.
-- Device roles are `CAN` (copper access node) and `EC` (edge concentrator). Hardware statuses are easier to read: devices and cards are `Installed`, ports are `Free`, `Reserved`, `In-Service` or `Faulty`, and removed cards are `Not Available`.
+- Device roles are `CAN` (copper access node) and `EC` (edge concentrator). Hardware statuses are easier to read: devices and cards are `Installed`, ports are `Free`, `Reserved`, `In-Service` or `Faulty`, and removed cards are `Not Available`. Order and service statuses follow the same style, such as `In-Progress` and `Active`.
 
 ### Test data
 

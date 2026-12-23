@@ -61,8 +61,8 @@ The main design choices in this project: the problem, the options, and why I cho
 **Problem:** the schema accepted a completed order with no completion time, an active service with no activation date, and a disconnect order that named no service.
 
 **Decision:** three check constraints:
-- A `COMPLETED` order needs `completed_at`.
-- An `ACTIVE` or `SUSPENDED` service needs `activated_at`.
+- A `Completed` order needs `completed_at`.
+- An `Active` or `Suspended` service needs `activated_at`.
 - Only a `NEW` order can have no service.
 
 **Why:** reports on activation and completion times are only right if the dates exist. The rules use columns of a single row, so a check constraint is enough.

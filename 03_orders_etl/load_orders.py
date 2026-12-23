@@ -27,7 +27,7 @@ engine = create_engine("oracle+oracledb://localhost:1521/?service_name=FREEPDB1"
 orders = pd.read_json(file_path, convert_dates=False)
 existing = pd.read_sql("select order_id from resource_order", engine)
 customers = pd.read_sql("select customer_id from customer", engine)
-services = pd.read_sql("select service_id, customer_id from service where status in ('ACTIVE', 'SUSPENDED')", engine)
+services = pd.read_sql("select service_id, customer_id from service where status in ('Active', 'Suspended')", engine)
 print("extract:", len(orders), "rows in the file")
 
 # 2. transform

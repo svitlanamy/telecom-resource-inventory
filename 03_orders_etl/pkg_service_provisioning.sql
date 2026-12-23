@@ -3,12 +3,12 @@
 -- Package that carries out orders: connects new services, disconnects old ones.
 --
 --   step                order         service        port
---   NEW order loaded    NEW           -              -
---   reserve_port        IN_PROGRESS   PENDING        Free -> Reserved
---   complete_order      COMPLETED     ACTIVE         Reserved -> In-Service
+--   NEW order loaded    New           -              -
+--   reserve_port        In-Progress   Pending        Free -> Reserved
+--   complete_order      Completed     Active         Reserved -> In-Service
 --
---   DISCONNECT order    NEW           ACTIVE         In-Service
---   disconnect_service  COMPLETED     DISCONNECTED   In-Service -> Free
+--   DISCONNECT order    New           Active         In-Service
+--   disconnect_service  Completed     Disconnected   In-Service -> Free
 --
 -- What it shows:
 --   * one transaction for the order, the service and the port
@@ -91,19 +91,19 @@ create or replace package body pkg_service_provisioning as
       join   customer c on c.customer_id = o.customer_id
       where  o.order_id   = p_order_id
       and    o.order_type = 'NEW'
-      and    o.status     = 'NEW'
+      and    o.status     = 'New'
       for update of o.status;
     exception
       when no_data_found then
-        raise_application_error(-20010, 'Order ' || p_order_id || ' does not exist or is not NEW');
+        raise_application_error(-20010, 'Order ' || p_order_id || ' does not exist or is not a NEW order with status New');
     end;
 
     -- 2. Choose the port
     v_port_id := find_free_port(p_site_code, v_customer_type);
 
-    -- 3. Create the service; it becomes ACTIVE when the order is completed
+    -- 3. Create the service; it becomes Active when the order is completed
     insert into service (customer_id, service_type, bandwidth_mbps, status)
-    values (v_customer_id, p_service_type, p_bandwidth_mbps, 'PENDING')
+    values (v_customer_id, p_service_type, p_bandwidth_mbps, 'Pending')
     returning service_id into v_service_id;
 
     -- 4. Reserve the port and move the order forward
@@ -114,7 +114,7 @@ create or replace package body pkg_service_provisioning as
 
     update resource_order
     set    service_id = v_service_id,
-           status     = 'IN_PROGRESS'
+           status     = 'In-Progress'
     where  order_id   = p_order_id;
   end reserve_port;
 
@@ -130,9 +130,9 @@ create or replace package body pkg_service_provisioning as
       join   order_item i on i.order_id = o.order_id
       where  o.order_id   = p_order_id
       and    o.order_type = 'NEW'
-      and    o.status     = 'IN_PROGRESS'
+      and    o.status     = 'In-Progress'
       and    i.action     = 'RESERVE'
-      and    i.status     = 'PENDING'
+      and    i.status     = 'Pending'
       for update of o.status;
     exception
       when no_data_found then
@@ -152,19 +152,19 @@ create or replace package body pkg_service_provisioning as
     values (v_service_id, v_port_id, sysdate);
 
     update service
-    set    status       = 'ACTIVE',
+    set    status       = 'Active',
            activated_at = sysdate
     where  service_id   = v_service_id;
 
     -- 4. Close the reservation, record the assignment and complete the order
-    update order_item set status = 'DONE'
+    update order_item set status = 'Done'
     where  order_id = p_order_id and port_id = v_port_id and action = 'RESERVE';
 
     insert into order_item (order_id, port_id, action, status)
-    values (p_order_id, v_port_id, 'ASSIGN', 'DONE');
+    values (p_order_id, v_port_id, 'ASSIGN', 'Done');
 
     update resource_order
-    set    status       = 'COMPLETED',
+    set    status       = 'Completed',
            completed_at = systimestamp
     where  order_id     = p_order_id;
   end complete_order;
@@ -182,8 +182,8 @@ create or replace package body pkg_service_provisioning as
       join   service_port sp on sp.service_id = s.service_id
       where  o.order_id   = p_order_id
       and    o.order_type = 'DISCONNECT'
-      and    o.status     = 'NEW'
-      and    s.status     in ('ACTIVE', 'SUSPENDED')
+      and    o.status     = 'New'
+      and    s.status     in ('Active', 'Suspended')
       and    sp.assigned_to is null
       for update of o.status, s.status;
     exception
@@ -203,15 +203,15 @@ create or replace package body pkg_service_provisioning as
     update service_port set assigned_to = sysdate
     where  service_id = v_service_id and port_id = v_port_id and assigned_to is null;
 
-    update service set status = 'DISCONNECTED'
+    update service set status = 'Disconnected'
     where  service_id = v_service_id;
 
     -- 4. Record the release and complete the order
     insert into order_item (order_id, port_id, action, status)
-    values (p_order_id, v_port_id, 'RELEASE', 'DONE');
+    values (p_order_id, v_port_id, 'RELEASE', 'Done');
 
     update resource_order
-    set    status       = 'COMPLETED',
+    set    status       = 'Completed',
            completed_at = systimestamp
     where  order_id     = p_order_id;
   end disconnect_service;

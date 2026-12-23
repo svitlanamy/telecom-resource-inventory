@@ -53,7 +53,7 @@ flowchart TD
 | `card` | A card installed in a slot | modular line card, serial ABC123 |
 | `port` | A port on a card: a VDSL2 copper line or an Ethernet port, with its status | port 12, VDSL2, In-Service |
 | `customer` | A customer | ACME Corp, B2B |
-| `service` | A service a customer has | Internet, 1000 Mbps, ACTIVE |
+| `service` | A service a customer has | Internet, 1000 Mbps, Active |
 | `service_port` | A service connected to a port for a period of time | Internet service on port 1 since 2026-03-01 |
 | `resource_order` | A request to set up, change or stop a service | NEW order for ACME Corp |
 | `order_item` | One step of an order on one port | RESERVE port 2 |
@@ -65,7 +65,7 @@ flowchart TD
 - A port can have only one active service at a time. Past assignments are kept as history.
 - An order's service must belong to the customer on the order.
 - Only a `NEW` order can have no service yet. `MODIFY` and `DISCONNECT` orders always name one.
-- A `COMPLETED` order always has a completion time, and an `ACTIVE` or `SUSPENDED` service always has an activation date.
+- A `Completed` order always has a completion time, and an `Active` or `Suspended` service always has an activation date.
 - Status values come from fixed lists, for example a port is `Free`, `Reserved` or `In-Service`.
 
 ## Full entity relationship diagram
@@ -123,7 +123,7 @@ erDiagram
     varchar service_type
     number bandwidth_mbps
     varchar status
-    date activated_at "required if ACTIVE or SUSPENDED"
+    date activated_at "required if Active or Suspended"
   }
   SERVICE_PORT {
     number service_port_id PK
@@ -139,7 +139,7 @@ erDiagram
     varchar order_type
     varchar status
     timestamp created_at
-    timestamp completed_at "required if COMPLETED"
+    timestamp completed_at "required if Completed"
   }
   ORDER_ITEM {
     number item_id PK

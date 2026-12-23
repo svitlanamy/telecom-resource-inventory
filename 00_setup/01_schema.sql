@@ -147,7 +147,7 @@ create table service (
   customer_id     varchar2(14) not null,
   service_type    varchar2(20) not null,
   bandwidth_mbps  number(6)    not null,
-  status          varchar2(20) default 'PENDING' not null,
+  status          varchar2(20) default 'Pending' not null,
   activated_at    date,
   constraint pk_service           primary key (service_id),
   constraint fk_service_customer  foreign key (customer_id) references customer (customer_id),
@@ -155,8 +155,8 @@ create table service (
   constraint uq_service_customer  unique (service_id, customer_id),
   constraint ck_service_type      check (service_type in ('INTERNET', 'VPN', 'VOICE')),
   constraint ck_service_bandwidth check (bandwidth_mbps > 0),
-  constraint ck_service_status    check (status in ('PENDING', 'ACTIVE', 'SUSPENDED', 'DISCONNECTED')),
-  constraint ck_service_activated check (status not in ('ACTIVE', 'SUSPENDED') or activated_at is not null)
+  constraint ck_service_status    check (status in ('Pending', 'Active', 'Suspended', 'Disconnected')),
+  constraint ck_service_activated check (status not in ('Active', 'Suspended') or activated_at is not null)
 );
 
 -- A service connected to a port for a period of time (assignment history)
@@ -190,7 +190,7 @@ create table resource_order (
   customer_id   varchar2(14) not null,
   service_id    number,                      -- can be empty until a NEW order creates the service
   order_type    varchar2(20) not null,
-  status        varchar2(20) default 'NEW' not null,
+  status        varchar2(20) default 'New' not null,
   created_at    timestamp    default systimestamp not null,
   completed_at  timestamp,
   constraint pk_resource_order       primary key (order_id),
@@ -200,9 +200,9 @@ create table resource_order (
   constraint fk_order_service        foreign key (service_id, customer_id)
                                      references service (service_id, customer_id),
   constraint ck_order_type           check (order_type in ('NEW', 'MODIFY', 'DISCONNECT')),
-  constraint ck_order_status         check (status in ('NEW', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED', 'FAILED')),
+  constraint ck_order_status         check (status in ('New', 'In-Progress', 'Completed', 'Cancelled', 'Failed')),
   constraint ck_order_completed      check (completed_at is null or completed_at >= created_at),
-  constraint ck_order_completed_set  check (status <> 'COMPLETED' or completed_at is not null),
+  constraint ck_order_completed_set  check (status <> 'Completed' or completed_at is not null),
   constraint ck_order_service_set    check (order_type = 'NEW' or service_id is not null)
 );
 
@@ -212,13 +212,13 @@ create table order_item (
   order_id  varchar2(14) not null,
   port_id   number       not null,
   action    varchar2(10) not null,
-  status    varchar2(10) default 'PENDING' not null,
+  status    varchar2(10) default 'Pending' not null,
   constraint pk_order_item        primary key (item_id),
   constraint fk_order_item_order  foreign key (order_id) references resource_order (order_id),
   constraint fk_order_item_port   foreign key (port_id)  references port (port_id),
   constraint uq_order_item        unique (order_id, port_id, action),
   constraint ck_order_item_action check (action in ('RESERVE', 'ASSIGN', 'RELEASE')),
-  constraint ck_order_item_status check (status in ('PENDING', 'DONE', 'FAILED'))
+  constraint ck_order_item_status check (status in ('Pending', 'Done', 'Failed'))
 );
 
 -- =====================================================================
