@@ -128,7 +128,7 @@ The main design choices in this project: the problem, the options, and why I cho
 | Join | 12.8 s | about 3,300 | 78 million | [stage 2](tuning/stage2_join.txt) |
 | Join and `UNION ALL` view | 0.21 s | about 3,600 | 167,352 | [stage 3](tuning/stage3_union_all.txt) |
 
-**Later simplification:** the two parts now live in `v_card_location`, which gives the address of each card, and `v_port_location` is a single join to it. The rows and the checksum are the same, and the query takes about as long (0.18 to 0.25 seconds).
+**Update:** the two parts now live in `v_card_location`, which gives the address of each card, and `v_port_location` is a single join to it. The rows and the checksum are the same, and the query takes about as long (0.18 to 0.25 seconds).
 
 **What I learned:** buffer gets alone did not show the second problem. The join version read few blocks, but spent its time on millions of rows it then threw away.
 
