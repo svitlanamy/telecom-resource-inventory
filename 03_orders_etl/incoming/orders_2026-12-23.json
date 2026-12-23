@@ -1,0 +1,12 @@
+[
+  {"order_id": "RO.010.094.800", "customer_id": "CA.000.001.005", "order_type": "NEW", "created_at": "2026-12-23 09:15:00"},
+  {"order_id": " ro.010.094.801 ", "customer_id": "ca.000.001.006", "order_type": "new", "created_at": "2026-12-23 09:40:00"},
+  {"order_id": "RO.010.094.802", "customer_id": "CA.000.091.300", "order_type": "NEW", "created_at": "2026-12-23 10:05:00"},
+  {"order_id": "RO.010.094.803", "customer_id": "CA.000.091.302", "order_type": "NEW", "created_at": "2026-12-23 10:30:00"},
+  {"order_id": "RO.010.094.803", "customer_id": "CA.000.091.302", "order_type": "NEW", "created_at": "2026-12-23 10:30:00"},
+  {"order_id": "RO.010.094.804", "customer_id": "CA.999.999.999", "order_type": "NEW", "created_at": "2026-12-23 11:00:00"},
+  {"order_id": "RO.010.094.805", "customer_id": "CA.000.001.007", "order_type": "UPGRADE", "created_at": "2026-12-23 11:20:00"},
+  {"order_id": "RO.010.094.806", "customer_id": "CA.000.001.008", "order_type": "NEW", "created_at": null},
+  {"order_id": "94807", "customer_id": "CA.000.001.009", "order_type": "NEW", "created_at": "2026-12-23 12:10:00"},
+  {"order_id": "RO.010.094.799", "customer_id": "CA.000.001.010", "order_type": "NEW", "created_at": "2026-12-20 08:00:00"}
+]

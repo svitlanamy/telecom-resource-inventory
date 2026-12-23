@@ -17,6 +17,9 @@ Improvements to the project, newest first. The reasons behind the bigger choices
 
 ### Orders and customers
 
+**Added**
+- Sample JSON files with a day of new customers and orders, including typical data problems.
+
 **Changed**
 - The primary keys of orders and customers are now the source system's numbers, such as `RO.010.000.000` and `CA.000.001.000`.
 

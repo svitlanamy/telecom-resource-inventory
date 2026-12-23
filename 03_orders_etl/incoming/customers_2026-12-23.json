@@ -1,0 +1,8 @@
+[
+  {"customer_id": "CA.000.091.300", "name": "Residential customer 90001", "customer_type": "B2C"},
+  {"customer_id": " ca.000.091.301 ", "name": "Residential customer 90002", "customer_type": "b2c"},
+  {"customer_id": "CA.000.091.302", "name": "Business customer 301", "customer_type": "B2B"},
+  {"customer_id": "CA.000.091.302", "name": "Business customer 301", "customer_type": "B2B"},
+  {"customer_id": "CA.000.091.303", "name": "Residential customer 90003", "customer_type": "VIP"},
+  {"customer_id": "CA.000.001.000", "name": "Residential customer 1", "customer_type": "B2C"}
+]

@@ -36,6 +36,7 @@ See [docs/data_model.md](docs/data_model.md) for the tables and rules. Both diag
 | `02_discovery_feed/02_merge_port_status.sql` | Cleaning view and merge procedure for port statuses |
 | `02_discovery_feed/load_scan.py` | Delta load: loads one scan file, runs the merge and archives the file |
 | `02_discovery_feed/scans/` | Daily port scans as CSV files, one per day |
+| `03_orders_etl/incoming/` | Daily customers and orders as JSON files (section in progress) |
 | `docs/data_model.md` | Data model description and diagrams |
 | `docs/decisions.md` | Design decisions and the reasons for them |
 | `docs/diagrams.html`, `docs/images/` | Table and data flow diagrams |
