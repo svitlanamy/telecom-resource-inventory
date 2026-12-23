@@ -9,6 +9,7 @@ Improvements to the project, newest first. The reasons behind the bigger choices
 **Added**
 - A legacy inventory export with realistic data problems, a migration into the inventory tables, and a reconciliation script. Loaded 27,802 of 27,958 ports; the other 156 are logged with a reason.
 - Optimizer statistics are refreshed after the migration.
+- `v_port_location` has a `port_name` in slot/sub-slot/port order, such as `10GE 1/0/2`.
 
 **Changed**
 - Removed two reconciliation checks that repeated others, so the script is shorter and still covers the same ground.

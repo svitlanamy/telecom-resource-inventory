@@ -8,12 +8,15 @@
 -- Helper view: every migrated port with its hostname and slot path,
 -- in the same format as the export (one level of nesting, like the export;
 -- 04_hierarchical_queries handles any depth)
+-- port_name: type, slot, sub-slot if any, then port number, e.g. 10GE 1/0/2
+--            (unique within a device, not across the network)
 -- ---------------------------------------------------------------------
 CREATE OR REPLACE VIEW v_port_location AS
 -- ports on cards that sit directly in a device
 SELECT p.port_id,
        d.hostname,
        TO_CHAR(s.slot_number) AS path_norm,
+       p.port_type || ' ' || s.slot_number || '/' || p.port_number AS port_name,
        p.port_number,
        p.port_type,
        p.status
@@ -26,6 +29,7 @@ UNION ALL
 SELECT p.port_id,
        d.hostname,
        ps.slot_number || '/' || s.slot_number,
+       p.port_type || ' ' || ps.slot_number || '/' || s.slot_number || '/' || p.port_number,
        p.port_number,
        p.port_type,
        p.status
