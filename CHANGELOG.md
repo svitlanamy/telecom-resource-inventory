@@ -9,6 +9,11 @@ Improvements to the project, newest first. The reasons behind the bigger choices
 **Added**
 - A merge that updates port statuses from the daily scan: `FREE` to `FAULTY` when a port breaks, and back when it works again. Reserved and used ports are never changed; the broken ones are listed in a report. On the sample scan, the first run changes 2 ports and the second run changes 0.
 - Two daily port scans as CSV files, the input for the incremental load.
+- `load_scan.py`: a Python delta load, one CSV file per run. Row counts are logged, a file that was already loaded is refused, and a loaded file moves to an archive folder.
+
+**Changed**
+- The daily scan now arrives as CSV files instead of being generated in SQL. The load covers port statuses.
+- The port status merge is a procedure that Python calls.
 
 ### Test data
 

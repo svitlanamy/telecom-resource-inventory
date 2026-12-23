@@ -14,6 +14,9 @@
 Thumbs.db
 desktop.ini
 
+# Scan files that were already loaded
+02_discovery_feed/archive/
+
 # Claude's notes and drafts, kept on this computer only
 /CLAUDE.md
 claude_drafts/

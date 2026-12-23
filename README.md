@@ -32,8 +32,9 @@ See [docs/data_model.md](docs/data_model.md) for the tables and rules. Both diag
 | `01_migration/01_legacy_export.sql` | A legacy inventory export with realistic data problems |
 | `01_migration/02_migrate_inventory.sql` | Cleans the export and loads devices, slots, cards and ports |
 | `01_migration/03_reconcile.sql` | Checks the loaded data against the export |
-| `02_discovery_feed/01_scan_feed.sql` | A small daily network scan in staging tables (section in progress) |
-| `02_discovery_feed/02_merge_port_status.sql` | Updates port statuses from the scan; a second run changes nothing |
+| `02_discovery_feed/01_staging_tables.sql` | Staging table for a daily scan, and a log of loaded files (section in progress) |
+| `02_discovery_feed/02_merge_port_status.sql` | Cleaning view and merge procedure for port statuses |
+| `02_discovery_feed/load_scan.py` | Delta load: loads one scan file, runs the merge and archives the file |
 | `02_discovery_feed/scans/` | Daily port scans as CSV files, one per day |
 | `docs/data_model.md` | Data model description and diagrams |
 | `docs/decisions.md` | Design decisions and the reasons for them |
@@ -78,3 +79,24 @@ The last script checks that every source row was either loaded or rejected with 
 It also compares port types and statuses with the export (0 mismatches) and matches a checksum of all loaded ports. The migration can be run again: it replaces its previous load.
 
 **Known limits:** the export has no service data, so migrated ports can be `IN_USE` with no service assigned. It has no install dates either, so migrated cards get the date of the load.
+
+## Section 02: daily incremental load (in progress)
+
+Each day a network scan arrives as a CSV file. Python loads one file per run; the cleaning and the merge stay in the database. Each file is one transaction, so a file with an error leaves nothing behind. A loaded file moves to `02_discovery_feed/archive/` with the load time in its name, such as `ports_2026-12-22_23122026_153000.csv`; a file with an error stays in `scans/`.
+
+After section 01, run in SQL*Plus:
+
+```
+@02_discovery_feed/01_staging_tables.sql
+@02_discovery_feed/02_merge_port_status.sql
+```
+
+Then in a terminal, from the project folder (the script connects as user `portfolio`; change the name in the script if yours is different):
+
+```
+pip install pandas sqlalchemy oracledb
+python 02_discovery_feed/load_scan.py ports_2026-12-22.csv
+python 02_discovery_feed/load_scan.py ports_2026-12-23.csv
+```
+
+Each file changes 2 ports; the counts are in `scan_load_log`. Loading the same file again stops with an error (`ORA-00001`) and changes nothing. To get the sample files back, run `git restore 02_discovery_feed/scans`. Broken ports that are reserved or in use are listed in the view `v_broken_used_port`.
