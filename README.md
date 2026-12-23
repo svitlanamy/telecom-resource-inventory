@@ -42,9 +42,6 @@ See [docs/data_model.md](docs/data_model.md) for the tables and rules. Both diag
 ## Setup
 
 You need an Oracle database, 19c or later, and a user that can create tables, sequences, views and procedures. The scripts were tested on Oracle AI Database 26ai Free.
-
-> **Warning:** `01_schema.sql` permanently drops any existing tables with the same names (such as `CUSTOMER` and `SERVICE`). Use a dedicated database user.
-
 Start SQL*Plus from the project folder, connect as that user, and run both setup scripts in this order:
 
 ```
