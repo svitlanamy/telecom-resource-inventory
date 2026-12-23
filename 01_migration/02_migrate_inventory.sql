@@ -198,14 +198,10 @@ begin
 
   -- 6. Ports: find the card by host + path; no card -> card_id NULL -> logged
   insert into port (card_id, port_number, port_type, status)
-  select case when p.sub_slot is null then tc.card_id else mc.card_id end,
-         p.port_no, mt.target_value, mst.target_value
+  select cl.card_id, p.port_no, mt.target_value, mst.target_value
   from   v_legacy_port p
-  left join device d      on d.hostname = p.host_norm
-  left join slot ts       on ts.device_id = d.device_id and ts.slot_number = p.top_slot
-  left join card tc       on tc.slot_id = ts.slot_id
-  left join slot ss       on ss.parent_card_id = tc.card_id and ss.slot_number = p.sub_slot
-  left join card mc       on mc.slot_id = ss.slot_id
+  left join v_card_location cl on  cl.hostname  = p.host_norm
+                               and cl.card_path = p.card_path
   left join map_value mt  on mt.domain  = 'PORT_TYPE'   and mt.source_value  = upper(trim(p.port_type))
   left join map_value mst on mst.domain = 'PORT_STATUS' and mst.source_value = upper(trim(p.port_status))
   where  p.rn = 1
