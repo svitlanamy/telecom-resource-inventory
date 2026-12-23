@@ -19,6 +19,7 @@ Improvements to the project, newest first. The reasons behind the bigger choices
 
 **Added**
 - Sample JSON files with a day of new customers and orders, including typical data problems.
+- `load_customers.py`: an ETL script that cleans and checks customers in pandas and loads only new ones. Bad rows go to a file with the reason. From the sample file, 3 of 6 rows are loaded.
 
 **Changed**
 - The primary keys of orders and customers are now the source system's numbers, such as `RO.010.000.000` and `CA.000.001.000`.

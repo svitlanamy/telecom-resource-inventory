@@ -16,6 +16,8 @@ desktop.ini
 
 # Scan files that were already loaded
 02_discovery_feed/archive/
+03_orders_etl/archive/
+03_orders_etl/rejected/
 
 # Claude's notes and drafts, kept on this computer only
 /CLAUDE.md
