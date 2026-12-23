@@ -143,7 +143,7 @@ Each time comes from one normal run on the same data. The times inside the plans
 - Empty its `slot_id`, which loses the record of where it was
 - Count only cards that are not decommissioned
 
-**Decision:** a unique index on `CASE WHEN status <> 'DECOMMISSIONED' THEN slot_id END`, the same technique as in decision 2. `v_card_location` also leaves out decommissioned cards, so each address still points to one card.
+**Decision:** a unique index on `CASE WHEN status <> 'DECOMMISSIONED' THEN slot_id END`, the same technique as in decision 2. `v_card_location` also leaves out decommissioned cards, so each address still points to one card. `v_card_all` keeps them, because the migration clean-up must find them too: they still hold their slot.
 
 **Why:** a card swap works, the history stays, and two working cards still cannot share a slot.
 

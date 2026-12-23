@@ -66,33 +66,43 @@ from (
 ) x;
 
 -- ---------------------------------------------------------------------
--- Address book for cards: one row per card in place, with its hostname and path
+-- Every card with its hostname and path, decommissioned cards included
 --   '5'   = the card in slot 5 of the device
 --   '1/0' = the module in sub-slot 0 of the card in slot 1
--- Decommissioned cards are left out, so an address always means one card.
 -- (one level of nesting, like the export; 04_hierarchical_queries handles any depth)
 -- ---------------------------------------------------------------------
-create or replace view v_card_location as
+create or replace view v_card_all as
 -- cards that sit directly in a device
 select c.card_id,
        d.hostname,
-       to_char(s.slot_number) as card_path
+       to_char(s.slot_number)     as card_path,
+       c.status                   as card_status,
+       cast(null as varchar2(20)) as parent_status
 from   card c
 join   slot s   on s.slot_id   = c.slot_id
 join   device d on d.device_id = s.device_id
-where  c.status <> 'DECOMMISSIONED'
 union all
 -- modules in a sub-slot of another card
 select c.card_id,
        d.hostname,
-       ps.slot_number || '/' || s.slot_number
+       ps.slot_number || '/' || s.slot_number,
+       c.status,
+       pc.status
 from   card c
 join   slot s   on s.slot_id   = c.slot_id
 join   card pc  on pc.card_id  = s.parent_card_id
 join   slot ps  on ps.slot_id  = pc.slot_id
-join   device d on d.device_id = ps.device_id
-where  c.status  <> 'DECOMMISSIONED'
-and    pc.status <> 'DECOMMISSIONED';
+join   device d on d.device_id = ps.device_id;
+
+-- ---------------------------------------------------------------------
+-- Address book for cards: only the cards in place now,
+-- so an address always means one card
+-- ---------------------------------------------------------------------
+create or replace view v_card_location as
+select card_id, hostname, card_path
+from   v_card_all
+where  card_status <> 'DECOMMISSIONED'
+and    (parent_status is null or parent_status <> 'DECOMMISSIONED');
 
 -- ---------------------------------------------------------------------
 -- The migration procedure
@@ -107,21 +117,22 @@ create or replace procedure migrate_legacy_inventory as
 begin
   -- 0. Remove a previous run, so the script can be re-run.
   --    Bottom up: a parent row cannot go while it still has children.
+  --    v_card_all also finds decommissioned cards, which still hold their slot.
   delete from port where card_id in (
-    select card_id from v_card_location
+    select card_id from v_card_all
     where  hostname in (select host_norm from v_legacy_card));
   -- modules (their path has a '/')
   delete from card where card_id in (
-    select card_id from v_card_location
+    select card_id from v_card_all
     where  hostname in (select host_norm from v_legacy_card)
     and    card_path like '%/%');
   -- sub-slots
   delete from slot where parent_card_id in (
-    select card_id from v_card_location
+    select card_id from v_card_all
     where  hostname in (select host_norm from v_legacy_card));
   -- cards in device slots
   delete from card where card_id in (
-    select card_id from v_card_location
+    select card_id from v_card_all
     where  hostname in (select host_norm from v_legacy_card));
   delete from slot where device_id in (
     select device_id from device
