@@ -47,6 +47,7 @@ See [docs/data_model.md](docs/data_model.md) for the tables and rules. All three
 | `03_orders_etl/load_orders.py` | The same for `NEW` and `DISCONNECT` orders; also checks the customer and the service |
 | `03_orders_etl/pkg_service_provisioning.sql` | Package that reserves a port, connects the service and disconnects it |
 | `04_reports/free_ports_by_site.sql` | Report: how many ports each site can still sell |
+| `04_reports/export_report.py` | Exports the report to a CSV file |
 | `docs/data_model.md` | Data model description and diagrams |
 | `docs/decisions.md` | Design decisions and the reasons for them |
 | `docs/diagrams.html`, `docs/images/` | Table and data flow diagrams |

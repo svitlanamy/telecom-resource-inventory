@@ -30,6 +30,7 @@ Improvements to the project, newest first. The reasons behind the bigger choices
 
 **Added**
 - `v_free_ports_by_site`: total, used, broken and free ports for each site and port type, with the same rules as `reserve_port`. The report lists the 10 sites with the smallest share of free ports.
+- `export_report.py`: saves the report as a CSV file for a dashboard.
 
 ### Migration checks
 
