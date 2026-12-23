@@ -14,6 +14,7 @@ The main design choices in this project: the problem, the options, and why I cho
 | 8 | [Split the port location view with UNION ALL](#8-split-the-port-location-view-with-union-all) | Tuning |
 | 9 | [A slot can be reused after a card is removed](#9-a-slot-can-be-reused-after-a-card-is-removed) | Schema |
 | 10 | [Order and customer numbers come from the source system](#10-order-and-customer-numbers-come-from-the-source-system) | Schema |
+| 11 | [Two sessions cannot reserve the same port](#11-two-sessions-cannot-reserve-the-same-port) | Provisioning |
 
 ## 1. Slot numbers are unique within their parent
 
@@ -163,3 +164,18 @@ Each time comes from one normal run on the same data. The times inside the plans
 **Why:** the same order cannot be stored twice, both systems use the same number, and loading an order needs no lookup to translate the customer's number.
 
 **Trade-off:** a text key is longer than a number, so the tables and indexes that refer to it take more space. The key also depends on the source system never changing or reusing a number.
+
+## 11. Two sessions cannot reserve the same port
+
+**Problem:** two people can provision orders at the same site at the same moment. Both would find the same first free port.
+
+**Options:**
+- Select a free port, then update it: both sessions can read `FREE` before either one updates it
+- `select ... for update`: safe, but the second session waits until the first one commits
+- `select ... for update skip locked`: the second session passes over the locked port and takes the next one
+
+**Decision:** `for update skip locked` on the port, and `for update` on the order.
+
+**Why:** each session gets its own port without waiting. The lock on the order stops two sessions from working on the same order.
+
+**Result:** with one session holding its reservation for 8 seconds, a second session reserved a different port in 0.01 seconds.
