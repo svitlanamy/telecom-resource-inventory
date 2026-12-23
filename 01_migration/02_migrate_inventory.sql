@@ -101,32 +101,27 @@ create or replace procedure migrate_legacy_inventory as
     dbms_output.put_line(rpad(p_step, 28) || sql%rowcount || ' rows');
   end;
 begin
-  -- 0. Remove a previous run (children first), so the script can be re-run
+  -- 0. Remove a previous run, so the script can be re-run.
+  --    Bottom up: a parent row cannot go while it still has children.
   delete from port where card_id in (
-    select c.card_id from card c join slot s on s.slot_id = c.slot_id
-    where  s.device_id in (select device_id from device
-                           where hostname in (select host_norm from v_legacy_card))
-    union all
-    select m.card_id from card m join slot ss on ss.slot_id = m.slot_id
-    join   card pc on pc.card_id = ss.parent_card_id
-    join   slot s  on s.slot_id  = pc.slot_id
-    where  s.device_id in (select device_id from device
-                           where hostname in (select host_norm from v_legacy_card)));
-  delete from card where slot_id in (
-    select ss.slot_id from slot ss join card pc on pc.card_id = ss.parent_card_id
-    join   slot s on s.slot_id = pc.slot_id
-    where  s.device_id in (select device_id from device
-                           where hostname in (select host_norm from v_legacy_card)));
+    select card_id from v_card_location
+    where  hostname in (select host_norm from v_legacy_card));
+  -- modules (their path has a '/')
+  delete from card where card_id in (
+    select card_id from v_card_location
+    where  hostname in (select host_norm from v_legacy_card)
+    and    card_path like '%/%');
+  -- sub-slots
   delete from slot where parent_card_id in (
-    select pc.card_id from card pc join slot s on s.slot_id = pc.slot_id
-    where  s.device_id in (select device_id from device
-                           where hostname in (select host_norm from v_legacy_card)));
-  delete from card where slot_id in (
-    select slot_id from slot
-    where  device_id in (select device_id from device
-                         where hostname in (select host_norm from v_legacy_card)));
+    select card_id from v_card_location
+    where  hostname in (select host_norm from v_legacy_card));
+  -- cards in device slots
+  delete from card where card_id in (
+    select card_id from v_card_location
+    where  hostname in (select host_norm from v_legacy_card));
   delete from slot where device_id in (
-    select device_id from device where hostname in (select host_norm from v_legacy_card));
+    select device_id from device
+    where  hostname in (select host_norm from v_legacy_card));
   delete from device where hostname in (select host_norm from v_legacy_card);
   delete from err$_device where ora_err_tag$ = c_tag;
   delete from err$_slot   where ora_err_tag$ = c_tag;

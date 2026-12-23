@@ -12,7 +12,7 @@ Improvements to the project, newest first. The reasons behind the bigger choices
 - `v_port_location` has a `port_name` in slot/sub-slot/port order, such as `10GE 1/0/2`.
 
 **Changed**
-- Finding a card by hostname and path is now in one view, `v_card_location`. Loading ports needs one join to find the card instead of five.
+- Finding a card by hostname and path is now in one view, `v_card_location`. Loading ports needs one join to find the card instead of five. The clean-up before a re-run uses it too.
 - Removed two reconciliation checks that repeated others, so the script is shorter and still covers the same ground.
 - The reconciliation checksum went from 1 min 43 s to 0.21 s in two steps: a join instead of a correlated `EXISTS` (12.8 s), then a port location view split with `UNION ALL` (0.21 s). The [execution plans](docs/tuning/) are saved.
 - `01_schema.sql` also drops the tables created by the migration, so the whole project can be rebuilt from the start.
