@@ -21,7 +21,7 @@ All design choices are in the [decision log](docs/decisions.md), and improvement
 
 ![Nine tables: device, slot, card and port for the equipment; customer, service and service_port; resource_order and order_item](docs/images/tables.png)
 
-See [docs/data_model.md](docs/data_model.md) for the tables and rules. Both diagrams on this page, with more detail on the migrated data, are also in [docs/diagrams.html](docs/diagrams.html): download it and open it in a browser.
+See [docs/data_model.md](docs/data_model.md) for the tables and rules. All three diagrams on this page, with more detail on the migrated data, are also in [docs/diagrams.html](docs/diagrams.html): download it and open it in a browser.
 
 ## Project structure
 
@@ -88,6 +88,10 @@ It also compares port types and statuses with the export (0 mismatches) and matc
 ## Section 02: daily incremental load (in progress)
 
 Each day a network scan arrives as a CSV file. Python loads one file per run; the cleaning and the merge stay in the database. Each file is one transaction, so a file with an error leaves nothing behind. A loaded file moves to `02_discovery_feed/archive/` with the load time in its name, such as `ports_2026-12-22_23122026_153000.csv`; a file with an error stays in `scans/`.
+
+The diagram also shows the customers and orders files from `03_orders_etl`.
+
+![Daily loads: the port scan goes through staging and a merge package; customers and orders are cleaned in Python, then the provisioning package connects or disconnects the service](docs/images/daily_loads.png)
 
 After section 01, run in SQL*Plus:
 

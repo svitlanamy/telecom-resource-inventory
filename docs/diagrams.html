@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Telecom inventory tables</title>
-<meta name="claude:search" content="Entity relationship diagram (ERD) of an Oracle telecom resource inventory database. Shows nine tables with their columns, primary, foreign and unique keys, row counts and the lines that link them, then a data flow diagram of a migration from staging tables through views into target and error tables, with row counts and bars for each portion. White page in blue, red and black. Also called a schema diagram, data lineage or ETL flow picture.">
+<meta name="claude:search" content="Entity relationship diagram (ERD) of an Oracle telecom resource inventory database. Shows nine tables with their columns, primary, foreign and unique keys, row counts and the lines that link them, then a data flow diagram of a migration from staging tables through views into target and error tables, with row counts and bars for each portion, and a flow of the daily CSV and JSON files through Python scripts and PL/SQL packages. White page in blue, red and black. Also called a schema diagram, data lineage or ETL flow picture.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#eef1f6);--soft:light-dark(#525a68,#aab3c2);--line:light-dark(#d5dae2,#343b48);--box:light-dark(#fff,#171b23);--net:light-dark(#0b4f8a,#1a6bb3);--cus:light-dark(#c1121f,#c92a36);--ord:light-dark(#10131a,#465064);--netink:light-dark(#0b4f8a,#7db8ee);--cusink:light-dark(#c1121f,#ff8a92)}
@@ -43,8 +43,11 @@ code{font:600 14px ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
 <h2>How much of each table came from the migration</h2>
 <p>The rest is test data from <code>02_test_data.sql</code>. Customers, services and orders come only from there: the migration does not touch them.</p>
 <div id="mix"></div>
+<h2>How the daily files are loaded</h2>
+<p>The port scan is loaded as it is and cleaned in the database. Customers and orders are cleaned in Python first, and only good rows are loaded.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Daily loads, scrolls sideways on small screens"><svg id="daily" viewBox="0 0 1220 540" role="img" aria-label="Three daily files. The port scan CSV goes through load_scan.py into a staging table, and pkg_discovery updates port statuses and the load log. The customers and orders JSON files go through Python scripts that reject bad rows and load the good ones into customer and resource_order. pkg_service_provisioning then carries out the orders on service, service_port and port."></svg></div>
 <h2>Staging and error tables</h2>
-<p>The migration and the daily network scan use these. They have no foreign keys to the main tables.</p>
+<p>The migration and the daily network scan use these. They have no foreign keys to the main tables. The daily scan rows are the counts after loading both sample files.</p>
 <table><thead><tr><th>Table</th><th>What it holds</th><th>Rows</th></tr></thead><tbody id="mig"></tbody></table>
 </main>
 <script>
@@ -55,11 +58,11 @@ const T={
  slot:['net',1,60,5171,['PK|slot_id|number','FK|device_id|number','FK|parent_card_id|number','|slot_number|number']],
  card:['net',2,60,4095,['PK|card_id|number','FK|slot_id|number','|card_type|varchar','|model|varchar','UK|serial_number|varchar','|status|varchar','|installed_at|date']],
  port:['net',3,60,166392,['PK|port_id|number','FK|card_id|number','|port_number|number','|port_type|varchar','|status|varchar']],
- customer:['cus',1,370,90300,['PK|customer_id|number','UK|cust_code|varchar','|name|varchar','|customer_type|varchar','|created_at|timestamp']],
- service:['cus',2,370,90300,['PK|service_id|number','FK|customer_id|number','|service_type|varchar','|bandwidth_mbps|number','|status|varchar','|activated_at|date']],
+ customer:['cus',1,370,90300,['PK|customer_id|varchar','|name|varchar','|customer_type|varchar','|created_at|timestamp']],
+ service:['cus',2,370,90300,['PK|service_id|number','FK|customer_id|varchar','|service_type|varchar','|bandwidth_mbps|number','|status|varchar','|activated_at|date']],
  service_port:['cus',3,370,89370,['PK|service_port_id|number','FK|service_id|number','FK|port_id|number','|assigned_from|date','|assigned_to|date']],
- resource_order:['ord',2,630,94800,['PK|order_id|number','FK|customer_id|number','FK|service_id|number','|order_type|varchar','|status|varchar','|created_at|timestamp','|completed_at|timestamp']],
- order_item:['ord',3,630,94800,['PK|item_id|number','FK|order_id|number','FK|port_id|number','|action|varchar','|status|varchar']]};
+ resource_order:['ord',2,630,94800,['PK|order_id|varchar','FK|customer_id|varchar','FK|service_id|number','|order_type|varchar','|status|varchar','|created_at|timestamp','|completed_at|timestamp']],
+ order_item:['ord',3,630,94800,['PK|item_id|number','FK|order_id|varchar','FK|port_id|number','|action|varchar','|status|varchar']]};
 const b=n=>{const[,c,y,,f]=T[n];return{x:col[c],y,r:col[c]+W,b:y+H+f.length*R+8,m:col[c]+W/2}};
 const ink={net:'var(--netink)',cus:'var(--cusink)',ord:'var(--ink)'};
 const box=([n,[a,c,y,rows,f]])=>{const x=col[c],h=H+f.length*R+8;
@@ -80,7 +83,7 @@ const L=[
  [`M${ro.r} 710H${oi.x}`,'contains',(ro.r+oi.x)/2,700,'many'],
  [`M${p.r} 140H1208V710H${oi.r}`,'',0,0,'many']];
 const key=`<g><text x="10" y="392" style="font-weight:600;font-size:16px">How to read it</text>`+[['PK','primary key'],['FK','foreign key, links to another table'],['UK','unique value']].map(([k,t],i)=>`<text class="k" x="10" y="${420+i*24}">${k}</text><text x="42" y="${420+i*24}">${t}</text>`).join('')+
- `<path d="M10 492H62" stroke="var(--soft)" stroke-width="1.6" marker-end="url(#many)"/><text x="76" y="497">one row to many rows</text><text x="10" y="523">A slot has one card in service; older</text><text x="10" y="541">cards stay as DECOMMISSIONED</text>`+
+ `<path d="M10 492H62" stroke="var(--soft)" stroke-width="1.6" marker-end="url(#many)"/><text x="76" y="497">one row to many rows</text><text x="10" y="523">A slot has one card in service; older</text><text x="10" y="541">cards stay as Not Available</text>`+
  [['net','Network equipment'],['cus','Customers and services'],['ord','Orders']].map(([a,t],i)=>`<rect x="10" y="${562+i*26}" width="16" height="16" fill="var(--${a})"/><text x="36" y="${575+i*26}">${t}</text>`).join('')+'</g>';
 document.getElementById('erd').innerHTML=`<defs><marker id="many" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto"><path d="M13 1L1 7L13 13M1 7H13" fill="none" stroke="var(--soft)" stroke-width="1.6"/></marker></defs>`+
  L.map(l=>`<path d="${l[0]}" fill="none" stroke="var(--soft)" stroke-width="1.6" marker-end="url(#${l[4]})"/>`).join('')+
@@ -89,8 +92,8 @@ document.getElementById('erd').innerHTML=`<defs><marker id="many" viewBox="0 0 1
  `<text class="l" text-anchor="end" x="1200" y="605">reserved or released (port to order_item)</text>`+key;
 document.getElementById('mig').innerHTML=[
  ['legacy_card_stg','Raw export: one row per card',685],['legacy_port_stg','Raw export: one row per port, including older duplicates',28084],
- ['scan_device_stg','Daily scan: one row per device, and whether it answered',4],['scan_card_stg','Daily scan: one row per card found',29],['scan_port_stg','Daily scan: one row per port, with its link state',88],
- ['map_value','Old text values and what they become, such as ALU to Alcatel-Lucent',33],
+ ['scan_port_stg','Daily scan: one row per port, with its link state; emptied before each file',88],['scan_load_log','Daily scan: one row per loaded file, with its row counts',2],
+ ['dict_map_src_target_value','Old text values and what they become, such as ALU to Alcatel-Lucent',33],
  ['err$_device','Rejected devices, with the reason',1],['err$_slot','Rejected slots, with the reason',0],['err$_card','Rejected cards, with the reason',15],['err$_port','Rejected ports, with the reason',156]
 ].map(([n,t,r])=>`<tr><td><code>${n}</code></td><td>${t}</td><td>${r.toLocaleString('en-US')}</td></tr>`).join('');
 
@@ -111,11 +114,24 @@ document.getElementById('flow').innerHTML=`<defs>${['soft','cusink','netink'].ma
  node(10,498,230,96,'ord','legacy_port_stg','28,084 rows',['One row per port, as raw text,','some exported twice'],1)+
  node(300,172,230,96,'net','v_legacy_card','685 rows',['One hostname and path format,','newest row for each card'])+
  node(300,498,230,92,'net','v_legacy_port','27,798 rows',['One hostname and path format,','newest row for each port'])+
- node(300,350,230,96,'net','map_value','33 values',['Translates vendors, device roles,','statuses and port types'])+
+ node(300,350,230,96,'net','dict_map_src_target_value','',['33 values: translates vendors,','device roles, statuses, port types'])+
  node(300,628,230,34,'soft','older duplicates','286 skipped')+
  G.map(([t,a,e,y])=>node(640,y,260,50,'net',t,f(a)+' loaded',0,1)+node(640,y+50+(t=='port'?0:0),260,34,'cus','err$_'+t,f(e)+' rejected')).join('')+
  node(985,238,225,134,'ord','Reconciliation','PASS',['source = loaded + rejected','No type or status mismatches','Checksums match on both sides','List of missing ports'])+
  `<text class="l" x="770" y="428" text-anchor="middle">v_card_location finds the card for each port</text><text class="l" x="924" y="455" text-anchor="middle">card_id</text>`;
+// daily loads: five columns, one lane per file
+const X=[10,263,516,769,1020],nd=(i,y,h,c,t,sub,fill)=>node(X[i],y,[205,205,205,220,190][i],h,c,t,'',sub,fill).replace('font-size:16px','font-size:15px');
+document.getElementById('daily').innerHTML=`<defs>${['soft','cusink','netink'].map(c=>`<marker id="dy-${c}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--${c})"/></marker>`).join('')}</defs>`+
+ hd(X[0],'File','one of each per day')+hd(X[1],'Python','pandas')+hd(X[2],'Table','staging or target')+hd(X[3],'Package','PL/SQL')+hd(X[4],'Result','in the inventory')+
+ (ln('M215 109H263')+ln('M468 109H516')+ln('M721 109H769')+ln('M989 109H1004V90H1020')+ln('M1004 109V160H1020')+
+ ln('M215 269H263')+ln('M468 269H516')+ln('M618 312V390','netink',1)+
+ ln('M215 433H263')+ln('M468 433H516')+ln('M721 433H769')+ln('M989 433H1004V353H1020')+ln('M1004 420H1020')+ln('M1004 433V491H1020')).replaceAll('#go-','#dy-')+
+ nd(0,66,86,'ord','ports_<date>.csv'.replace('<','&lt;'),['Network scan, 88 rows'],1)+nd(1,66,86,'net','load_scan.py',['Copies the rows as they are,','then archives the file'])+nd(2,66,86,'ord','scan_port_stg',['Emptied before every file'],1)+nd(3,66,86,'net','pkg_discovery',['Cleans the scan, merges port','statuses, writes the log'])+
+ nd(4,60,60,'net','port',['Free or Faulty, 2 changed'],1)+nd(4,130,60,'net','scan_load_log',['A file loads only once'],1)+
+ nd(0,226,86,'ord','customers_<date>.json'.replace('<','&lt;'),['New customers, 6 rows'],1)+nd(1,226,86,'net','load_customers.py',['Cleans and checks the rows,','keeps only new customers'])+node(X[1],312,205,34,'cus','rejected','1 row')+nd(2,226,86,'cus','customer',['3 loaded'],1)+
+ nd(0,390,86,'ord','orders_<date>.json'.replace('<','&lt;'),['New orders and disconnects,','13 rows'],1)+nd(1,390,86,'net','load_orders.py',['The same, and checks the','customer and the service'])+node(X[1],476,205,34,'cus','rejected','6 rows')+nd(2,390,86,'ord','resource_order',['5 loaded'],1)+nd(3,390,86,'net','pkg_service_provisioning',['Reserves a port, connects or','disconnects the service'])+
+ nd(4,323,60,'cus','service',['Active or Disconnected'],1)+nd(4,391,60,'cus','service_port',['History of every port'],1)+nd(4,459,60,'net','port',['Free, Reserved, In-Service'],1)+
+ `<text class="l" x="618" y="356" text-anchor="middle">the customer must exist</text>`;
 const bar=(n,parts)=>{const t=parts.reduce((a,q)=>a+q[1],0);return `<div class="bar"><b>${n}</b><div class="track" role="img" aria-label="${parts.map(q=>f(q[1])+' '+q[0]).join(', ')}">${parts.map(q=>`<i class="${q[2]}" style="width:${q[1]/t*100}%"></i>`).join('')}</div><span>${parts.map(q=>`<span class="t${q[2]}">${f(q[1])} ${q[0]} (${(q[1]/t*100).toFixed(1)}%)</span>`).join('')}</span></div>`};
 document.getElementById('exp').innerHTML=bar('Port rows',[['loaded into port',27642,'m'],['older duplicates skipped',286,'d'],['rejected into err$_port',156,'x']]);
 document.getElementById('mix').innerHTML=[['device',250,49],['slot',4500,671],['card',3425,670],['port',138750,27642]].map(([n,a,m])=>bar(n,[['from test data',a,'o'],['migrated',m,'m']])).join('');
