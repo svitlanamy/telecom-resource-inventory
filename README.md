@@ -41,32 +41,16 @@ See [docs/data_model.md](docs/data_model.md) for the tables and rules. Both diag
 
 ## Setup
 
-You need Docker. The scripts target Oracle Database 19c or later and were tested on Oracle AI Database 26ai Free.
+You need an Oracle database, 19c or later, and a user that can create tables, sequences, views and procedures. The scripts were tested on Oracle AI Database 26ai Free.
 
 > **Warning:** `01_schema.sql` permanently drops any existing tables with the same names (such as `CUSTOMER` and `SERVICE`). Use a dedicated database user.
 
-1. Start Oracle, choosing your own passwords:
+Start SQL*Plus from the project folder, connect as that user, and run both setup scripts in this order:
 
-   ```
-   docker run -d --name oracle-free -p 1521:1521 -e ORACLE_PASSWORD=<admin-password> -e APP_USER=inventory -e APP_USER_PASSWORD=<password> gvenzl/oracle-free
-   ```
-
-2. Wait until `docker logs oracle-free` shows `DATABASE IS READY TO USE!`.
-
-3. From the project folder, copy the scripts into the container and connect. Enter the `inventory` password when asked:
-
-   ```
-   docker cp 00_setup oracle-free:/tmp/
-   docker cp 01_migration oracle-free:/tmp/
-   docker exec -it oracle-free sqlplus inventory@//localhost/FREEPDB1
-   ```
-
-4. In SQL*Plus, run both setup scripts in this order:
-
-   ```
-   @/tmp/00_setup/01_schema.sql
-   @/tmp/00_setup/02_test_data.sql
-   ```
+```
+@00_setup/01_schema.sql
+@00_setup/02_test_data.sql
+```
 
 The second script ends with a row count for each table. To start over, run both scripts again.
 
@@ -79,9 +63,9 @@ This section moves the inventory of an acquired network (10 sites, 50 devices) i
 After the setup, run in SQL*Plus:
 
 ```
-@/tmp/01_migration/01_legacy_export.sql
-@/tmp/01_migration/02_migrate_inventory.sql
-@/tmp/01_migration/03_reconcile.sql
+@01_migration/01_legacy_export.sql
+@01_migration/02_migrate_inventory.sql
+@01_migration/03_reconcile.sql
 ```
 
 The last script checks that every source row was either loaded or rejected with a reason:
