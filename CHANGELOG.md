@@ -26,11 +26,15 @@ Improvements to the project, newest first. The reasons behind the bigger choices
 **Changed**
 - The primary keys of orders and customers are now the source system's numbers, such as `RO.010.000.000` and `CA.000.001.000`.
 
-### Airflow (in progress)
+### Airflow
 
 **Added**
 - A Docker image with Airflow 3.4.1 and the Oracle driver, and a compose file that starts it for this project. The password stays in a local `.env` file.
 - `daily_inventory_load`: a DAG that runs the three daily loads in order for a chosen date. A missing file is skipped, and a failed step stops the next ones.
+- The DAG runs every day at 07:00 and exports both reports to CSV after the loads.
+
+**Changed**
+- A scan file that was already loaded is refused with a clear message, `ORA-20002`, that says when it was loaded.
 
 ### Python scripts
 

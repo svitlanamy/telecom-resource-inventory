@@ -55,8 +55,8 @@ See [docs/data_model.md](docs/data_model.md) for the tables and rules. All three
 | `04_reports/export_report.py` | Exports the report to a CSV file |
 | `04_reports/services_by_month.sql` | Report: new, disconnected and active services per month |
 | `04_reports/export_services.py` | Exports that report to a CSV file for the Tableau dashboard |
-| `05_airflow/` | Airflow in Docker with the Oracle driver, to schedule the daily loads (in progress) |
-| `05_airflow/dags/daily_inventory_load.py` | DAG that loads the port scan, customers and orders of one day, in this order |
+| `05_airflow/` | Airflow in Docker with the Oracle driver, to schedule the daily loads |
+| `05_airflow/dags/daily_inventory_load.py` | DAG that loads the port scan, customers and orders of one day, then exports the reports |
 | `docs/data_model.md` | Data model description and diagrams |
 | `docs/decisions.md` | Design decisions and the reasons for them |
 | `docs/diagrams.html`, `docs/images/` | Table and data flow diagrams |
@@ -115,7 +115,7 @@ Three files arrive each day: a network scan of the ports (CSV), new customers an
 
 - A port changes from `Free` to `Faulty` when it breaks, and back when it works again. Reserved and used ports are never changed; the broken ones are listed in the view `v_broken_used_port`.
 - Each file is one transaction, so a file with an error leaves nothing behind.
-- Loading the same file again stops with an error (`ORA-00001`) and changes nothing.
+- Loading the same file again stops with a clear error (`ORA-20002`, with the date of the first load) and changes nothing.
 
 Each sample file has 88 rows and changes 2 ports.
 
@@ -140,13 +140,13 @@ The package `pkg_service_provisioning` carries out the loaded orders. Each step 
 
 A disconnected port can be used again, and its old assignment stays as history. Two sessions [cannot reserve the same port](docs/decisions.md#11-two-sessions-cannot-reserve-the-same-port).
 
-### All three loads with Airflow
+### The daily run with Airflow
 
 The Airflow DAG `daily_inventory_load` runs the three load scripts in order for a chosen date. If a file is missing, its step is skipped. If a step fails, the next ones do not run.
 
 ![Airflow page of the DAG daily_inventory_load: the steps load_scan, load_customers and load_orders are green, and the run took 18 seconds](docs/images/airflow_dag.png)
 
-For now, a run starts by hand; the daily schedule comes next.
+After the loads, two more steps export the reports to CSV files. The DAG runs every day at 07:00 New York time, and it can also be started by hand for any date.
 
 ### Run it
 
@@ -183,7 +183,7 @@ commit;
 
 A loaded file moves to an `archive` folder with the load time in its name, such as `ports_2026-12-22_23122026_153000.csv`. To get the sample files back, run `git restore 02_discovery_feed/scans 03_orders_etl/incoming`.
 
-To run the three loads with Airflow instead, go to the folder `05_airflow`, copy `env.example` to `.env` and write your password there. Then start it:
+To run the loads with Airflow instead, go to the folder `05_airflow`, copy `env.example` to `.env` and write your password there. Then start it:
 
 ```
 docker compose up -d --build
