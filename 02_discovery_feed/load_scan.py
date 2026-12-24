@@ -15,6 +15,7 @@ from datetime import datetime
 
 import pandas as pd
 from sqlalchemy import create_engine, text
+from sqlalchemy.exc import DatabaseError
 
 file_name = sys.argv[1]   # the file name typed after the script name
 file_path = "02_discovery_feed/scans/" + file_name
@@ -32,10 +33,14 @@ engine = create_engine("oracle+oracledb://" + host + ":1521/?service_name=FREEPD
                        connect_args={"user": "portfolio", "password": password})
 
 # 3. load. "begin" is one transaction: commit at the end, rollback after any error
-with engine.begin() as connection:
-    connection.execute(text("delete from scan_port_stg"))
-    scan.to_sql("scan_port_stg", connection, if_exists="append", index=False)
-    connection.execute(text("begin pkg_discovery.process_port_scan(:file_name); end;"), {"file_name": file_name})
+try:
+    with engine.begin() as connection:
+        connection.execute(text("delete from scan_port_stg"))
+        scan.to_sql("scan_port_stg", connection, if_exists="append", index=False)
+        connection.execute(text("begin pkg_discovery.process_port_scan(:file_name); end;"), {"file_name": file_name})
+except DatabaseError as error:
+    # show only the first line of the oracle error; airflow still marks the task as failed
+    sys.exit("load failed: " + str(error.orig).splitlines()[0])
 
 print(file_name, "loaded,", len(scan), "rows")
 

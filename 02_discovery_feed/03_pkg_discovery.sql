@@ -57,9 +57,16 @@ create or replace package body pkg_discovery as
 
   -- The primary key of the log refuses a file that was already loaded
   procedure write_log (p_file_name varchar2, p_loaded number, p_changed number) is
+    v_loaded_at scan_load_log.loaded_at%type;
   begin
     insert into scan_load_log (file_name, rows_loaded, ports_changed)
     values (p_file_name, p_loaded, p_changed);
+  exception
+    when dup_val_on_index then
+      -- Replace the technical ORA-00001 with a message the admin can read
+      select loaded_at into v_loaded_at from scan_load_log where file_name = p_file_name;
+      raise_application_error(-20002, 'File ' || p_file_name || ' was already loaded on '
+        || to_char(v_loaded_at, 'yyyy-mm-dd hh24:mi') || ' (database time). Nothing was changed.');
   end write_log;
 
   procedure process_port_scan (p_file_name varchar2) is
