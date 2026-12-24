@@ -13,7 +13,7 @@ The setup scripts build the schema and load a generated data set of 50 sites, 25
 - **Live Tableau dashboard:** 84,870 active services and their growth since 2019, built on a SQL view with a running total. [See how it works](#dashboard-how-the-service-base-grows)
 - **Query tuning, 1 min 43 s to 0.21 s:** I replaced a correlated `EXISTS` with a join, then rewrote a view that was creating 78 million rows. [Results and execution plans](docs/decisions.md#8-split-the-port-location-view-with-union-all)
 - **Migration where every row is accounted for:** 27,642 of 27,798 legacy ports loaded, and the other 156 were logged with a reason. [Why bad rows go to error tables](docs/decisions.md#5-bad-rows-go-to-error-tables)
-- **Daily loads with Python and SQL:** pandas loads CSV and JSON files, and PL/SQL packages update the inventory. Loading a file twice changes nothing, and every bad order or customer is saved with a reason. [How the daily load works](#section-02-daily-incremental-load-in-progress)
+- **Daily loads with Python and SQL:** pandas loads CSV and JSON files, and PL/SQL packages update the inventory. Loading a file twice changes nothing, and every bad order or customer is saved with a reason. [How the daily load works](#section-02-daily-incremental-load)
 - **From an order to a working service:** one package reserves a port, connects the service and disconnects it, and two sessions can never reserve the same port. [How row locks prevent it](docs/decisions.md#11-two-sessions-cannot-reserve-the-same-port)
 - **Business rules in the database:** an order cannot point to another customer's service. [How a composite foreign key does it](docs/decisions.md#3-an-orders-service-must-belong-to-the-orders-customer)
 - **Same input, same result:** two runs of the migration rejected different cards, so I gave duplicates a fixed rule. [The problem and the fix](docs/decisions.md#6-duplicate-serial-number-the-first-position-wins)
@@ -42,12 +42,12 @@ See [docs/data_model.md](docs/data_model.md) for the tables and rules. All three
 | `01_migration/01_legacy_export.sql` | A legacy inventory export with realistic data problems |
 | `01_migration/02_migrate_inventory.sql` | Cleans the export and loads devices, slots, cards and ports |
 | `01_migration/03_reconcile.sql` | Checks the loaded data against the export |
-| `02_discovery_feed/01_staging_tables.sql` | Staging table for a daily scan, and a log of loaded files (section in progress) |
+| `02_discovery_feed/01_staging_tables.sql` | Staging table for a daily scan, and a log of loaded files |
 | `02_discovery_feed/02_scan_views.sql` | Views that clean the scan and report broken ports in use |
 | `02_discovery_feed/03_pkg_discovery.sql` | Package `pkg_discovery`: merges port statuses and logs the file |
 | `02_discovery_feed/load_scan.py` | Delta load: loads one scan file, runs the merge and archives the file |
 | `02_discovery_feed/scans/` | Daily port scans as CSV files, one per day |
-| `03_orders_etl/incoming/` | Daily customers and orders as JSON files (section in progress) |
+| `03_orders_etl/incoming/` | Daily customers and orders as JSON files |
 | `03_orders_etl/load_customers.py` | ETL in pandas: cleans and checks new customers, then loads them |
 | `03_orders_etl/load_orders.py` | The same for `NEW` and `DISCONNECT` orders; also checks the customer and the service |
 | `03_orders_etl/pkg_service_provisioning.sql` | Package that reserves a port, connects the service and disconnects it |
@@ -101,7 +101,7 @@ It also compares the content of cards and ports with the export (0 mismatches) a
 
 **Known limits:** the export has no service data, so migrated ports can be `In-Service` with no service assigned. It has no install dates either, so migrated cards get the date of the load.
 
-## Section 02: daily incremental load (in progress)
+## Section 02: daily incremental load
 
 Three files arrive each day: a network scan of the ports (CSV), new customers and new orders (JSON). Python with pandas reads the files, and PL/SQL packages update the inventory.
 

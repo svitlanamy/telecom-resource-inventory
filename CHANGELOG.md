@@ -4,7 +4,7 @@ Improvements to the project, newest first. The reasons behind the bigger choices
 
 ## 2026-12-23
 
-### Network discovery feed (section 02, in progress)
+### Network discovery feed (section 02)
 
 **Added**
 - A merge that updates port statuses from the daily scan: `Free` to `Faulty` when a port breaks, and back when it works again. Reserved and used ports are never changed; the broken ones are listed in a report. On the sample scan, the first run changes 2 ports and the second run changes 0.
@@ -72,7 +72,7 @@ Improvements to the project, newest first. The reasons behind the bigger choices
 
 ## 2026-12-22
 
-### Network discovery feed (section 02, in progress)
+### Network discovery feed (section 02)
 
 **Added**
 - A small daily network scan in staging tables, with one example for each kind of change.
