@@ -4,9 +4,13 @@ An Oracle SQL project that models a telecom operator's network inventory: the de
 
 The setup scripts build the schema and load a generated data set of 50 sites, 250 devices, about 140,000 ports and 90,300 customers. All data is synthetic, and every run produces the same rows.
 
+[![Tableau dashboard: 84,870 active services, a line that grows from 2019 to 2026, and monthly bars with new services above zero and disconnected services below](docs/images/services_dashboard.png)](https://public.tableau.com/app/profile/svitlana.mykhailenko/viz/Telecomservicesdashboard/Dashboard1)
+
+**[Open the live dashboard on Tableau Public](https://public.tableau.com/app/profile/svitlana.mykhailenko/viz/Telecomservicesdashboard/Dashboard1)**
+
 ## Highlights
 
-- **Live Tableau dashboard:** 84,870 active services and their growth since 2019, built on a SQL view with a running total. [Open the dashboard](https://public.tableau.com/app/profile/svitlana.mykhailenko/viz/Telecomservicesdashboard/Dashboard1) or [see how it works](#dashboard-how-the-service-base-grows)
+- **Live Tableau dashboard:** 84,870 active services and their growth since 2019, built on a SQL view with a running total. [See how it works](#dashboard-how-the-service-base-grows)
 - **Query tuning, 1 min 43 s to 0.21 s:** I replaced a correlated `EXISTS` with a join, then rewrote a view that was creating 78 million rows. [Results and execution plans](docs/decisions.md#8-split-the-port-location-view-with-union-all)
 - **Migration where every row is accounted for:** 27,642 of 27,798 legacy ports loaded, and the other 156 were logged with a reason. [Why bad rows go to error tables](docs/decisions.md#5-bad-rows-go-to-error-tables)
 - **Daily loads with Python and SQL:** pandas loads CSV and JSON files, and PL/SQL packages update the inventory. Loading a file twice changes nothing, and every bad order or customer is saved with a reason. [How the daily load works](#section-02-daily-incremental-load-in-progress)
@@ -192,11 +196,7 @@ It lists the 10 sites with the smallest share of free ports for each port type. 
 
 ## Dashboard: how the service base grows
 
-A Tableau dashboard with the active services now, their growth since 2019, and the new and disconnected services per month. One filter switches all three between B2B and B2C.
-
-**[Open the live dashboard on Tableau Public](https://public.tableau.com/app/profile/svitlana.mykhailenko/viz/Telecomservicesdashboard/Dashboard1)**
-
-[![Tableau dashboard: 84,870 active services, a line that grows from 2019 to 2026, and monthly bars with new services above zero and disconnected services below](docs/images/services_dashboard.png)](https://public.tableau.com/app/profile/svitlana.mykhailenko/viz/Telecomservicesdashboard/Dashboard1)
+The Tableau dashboard [at the top of this page](#telecom-resource-inventory) shows the active services now, their growth since 2019, and the new and disconnected services per month. One filter switches all three between B2B and B2C.
 
 - **Running total in SQL:** the view `v_services_by_month` counts active services with a window function, `sum(...) over (order by month)`. It keeps a row for months without events, so the line has no gaps.
 - **One scale:** new and disconnected services share one axis, so the chart shows the real size of losses next to growth.
