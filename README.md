@@ -125,8 +125,12 @@ Each sample file has 88 rows and changes 2 ports.
 
 | Sample file | Rows | Loaded | Rejected | Duplicates | Already loaded |
 | --- | --- | --- | --- | --- | --- |
-| Customers | 6 | 3 | 1 | 1 | 1 |
-| Orders | 13 | 5 | 6 | 1 | 1 |
+| Customers, 23 December | 6 | 3 | 1 | 1 | 1 |
+| Orders, 23 December | 13 | 5 | 6 | 1 | 1 |
+| Customers, 24 December | 6 | 3 | 1 | 1 | 1 |
+| Orders, 24 December | 8 | 4 | 2 | 1 | 1 |
+
+Two rows rejected on the first day, a customer with an unknown type and an order without a date, come back corrected on the second day and are loaded.
 
 ### From an order to a working service
 
@@ -170,6 +174,9 @@ python 02_discovery_feed/load_scan.py ports_2026-12-22.csv
 python 02_discovery_feed/load_scan.py ports_2026-12-23.csv
 python 03_orders_etl/load_customers.py customers_2026-12-23.json
 python 03_orders_etl/load_orders.py orders_2026-12-23.json
+python 02_discovery_feed/load_scan.py ports_2026-12-24.csv
+python 03_orders_etl/load_customers.py customers_2026-12-24.json
+python 03_orders_etl/load_orders.py orders_2026-12-24.json
 ```
 
 Then connect one of the new orders and carry out a disconnect in SQL*Plus:

@@ -1,0 +1,10 @@
+[
+  {"order_id": "RO.010.094.806", "customer_id": "CA.000.001.008", "order_type": "NEW", "created_at": "2026-12-23 11:45:00"},
+  {"order_id": "RO.010.094.811", "customer_id": "CA.000.091.303", "order_type": "NEW", "created_at": "2026-12-24 08:20:00"},
+  {"order_id": " ro.010.094.812 ", "customer_id": "ca.000.091.305", "order_type": "new", "created_at": "2026-12-24 09:05:00"},
+  {"order_id": "RO.010.094.812", "customer_id": "CA.000.091.305", "order_type": "NEW", "created_at": "2026-12-24 09:05:00"},
+  {"order_id": "RO.010.094.813", "customer_id": "CA.000.001.014", "order_type": "DISCONNECT", "service_id": 15, "created_at": "2026-12-24 09:50:00"},
+  {"order_id": "RO.010.094.814", "customer_id": "CA.000.001.015", "order_type": "MODIFY", "service_id": 16, "created_at": "2026-12-24 10:30:00"},
+  {"order_id": "RO.010.094.815", "customer_id": "CA.000.091.306", "order_type": "NEW", "created_at": "2026-12-24 11:10:00"},
+  {"order_id": "RO.010.094.803", "customer_id": "CA.000.091.302", "order_type": "NEW", "created_at": "2026-12-23 10:30:00"}
+]

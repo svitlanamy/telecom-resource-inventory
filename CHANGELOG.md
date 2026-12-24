@@ -36,6 +36,11 @@ Improvements to the project, newest first. The reasons behind the bigger choices
 **Changed**
 - A scan file that was already loaded is refused with a clear message, `ORA-20002`, that says when it was loaded.
 
+### Sample data
+
+**Added**
+- Files for one more day, 24 December: a port that broke the day before is repaired, another one breaks, and two corrected rows from the day before are loaded.
+
 ### Python scripts
 
 **Changed**
