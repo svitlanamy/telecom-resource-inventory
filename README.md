@@ -56,6 +56,7 @@ See [docs/data_model.md](docs/data_model.md) for the tables and rules. All three
 | `04_reports/services_by_month.sql` | Report: new, disconnected and active services per month |
 | `04_reports/export_services.py` | Exports that report to a CSV file for the Tableau dashboard |
 | `05_airflow/` | Airflow in Docker with the Oracle driver, to schedule the daily loads (in progress) |
+| `05_airflow/dags/daily_inventory_load.py` | DAG that loads the port scan, customers and orders of one day, in this order |
 | `docs/data_model.md` | Data model description and diagrams |
 | `docs/decisions.md` | Design decisions and the reasons for them |
 | `docs/diagrams.html`, `docs/images/` | Table and data flow diagrams |

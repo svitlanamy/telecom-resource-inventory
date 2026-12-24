@@ -30,6 +30,7 @@ Improvements to the project, newest first. The reasons behind the bigger choices
 
 **Added**
 - A Docker image with Airflow 3.4.1 and the Oracle driver, and a compose file that starts it for this project. The password stays in a local `.env` file.
+- `daily_inventory_load`: a DAG that runs the three daily loads in order for a chosen date. A missing file is skipped, and a failed step stops the next ones.
 
 ### Python scripts
 
