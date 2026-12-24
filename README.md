@@ -148,9 +148,9 @@ A disconnected port can be used again, and its old assignment stays as history. 
 
 The Airflow DAG `daily_inventory_load` runs the three load scripts in order for a chosen date. If a file is missing, its step is skipped. If a step fails, the next ones do not run.
 
-![Airflow page of the DAG daily_inventory_load with its five steps and three runs: two are green, and in the last one load_scan is red and the next steps did not run](docs/images/airflow_dag.png)
+![Airflow run of the DAG daily_inventory_load for 24 December: all five steps are green, and the run took 13 seconds](docs/images/airflow_dag.png)
 
-The red run shows the protection at work: the scan file of that day was already loaded, so the database refused it with `ORA-20002`, and the next steps did not start.
+The red run on the left shows the protection at work: the scan file of that day was already loaded, so the database refused it with `ORA-20002`, and the next steps did not start.
 
 After the loads, two more steps export the reports to CSV files. The DAG runs every day at 07:00 New York time, and it can also be started by hand for any date.
 
