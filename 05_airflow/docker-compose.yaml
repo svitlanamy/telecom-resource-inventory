@@ -1,0 +1,31 @@
+# Airflow for this project, in one container. For learning, not for production.
+#
+# Before the first start: copy env.example to .env and write your password there.
+# Start:  docker compose up -d --build     (from the folder 05_airflow)
+# Open:   http://localhost:8081
+# Stop:   docker compose down
+
+name: telecom-airflow
+
+services:
+  airflow:
+    build: .
+    command: standalone            # web page, scheduler and database in one process
+    ports:
+      - "127.0.0.1:8081:8080"      # only this computer can open the page
+    environment:
+      # read by the python scripts
+      ORACLE_PASSWORD: ${ORACLE_PASSWORD:?write it in the file .env}
+      ORACLE_HOST: host.docker.internal      # this computer, seen from the container
+      # airflow settings
+      AIRFLOW__CORE__DAGS_FOLDER: /project/05_airflow/dags
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"      # no login page
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ..:/project                  # the whole project: scripts and data files
+      - airflow-data:/opt/airflow    # keeps the history of runs after a restart
+
+volumes:
+  airflow-data:

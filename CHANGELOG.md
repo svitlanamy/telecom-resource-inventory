@@ -26,6 +26,11 @@ Improvements to the project, newest first. The reasons behind the bigger choices
 **Changed**
 - The primary keys of orders and customers are now the source system's numbers, such as `RO.010.000.000` and `CA.000.001.000`.
 
+### Airflow (in progress)
+
+**Added**
+- A Docker image with Airflow 3.4.1 and the Oracle driver, and a compose file that starts it for this project. The password stays in a local `.env` file.
+
 ### Python scripts
 
 **Changed**
