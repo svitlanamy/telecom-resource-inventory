@@ -1,6 +1,6 @@
-# Telecom resource inventory
+# Telecom resource and service inventory
 
-An Oracle SQL project that models a telecom operator's network inventory: the devices, cards and ports installed at each site, the customers and services that use them, and the orders that reserve or release ports.
+An Oracle SQL project that models a telecom operator's resource and service inventory: the devices, cards and ports installed at each site, the customers and services that use them, and the orders that reserve or release ports.
 
 The setup scripts build the schema and load a generated data set of 50 sites, 250 devices, about 140,000 ports and 90,300 customers. All data is synthetic, and every run produces the same rows.
 
@@ -196,7 +196,7 @@ It lists the 10 sites with the smallest share of free ports for each port type. 
 
 ## Dashboard: how the service base grows
 
-The Tableau dashboard [at the top of this page](#telecom-resource-inventory) shows the active services now, their growth since 2019, and the new and disconnected services per month. One filter switches all three between B2B and B2C.
+The Tableau dashboard [at the top of this page](#telecom-resource-and-service-inventory) shows the active services now, their growth since 2019, and the new and disconnected services per month. One filter switches all three between B2B and B2C.
 
 - **Running total in SQL:** the view `v_services_by_month` counts active services with a window function, `sum(...) over (order by month)`. It keeps a row for months without events, so the line has no gaps.
 - **One scale:** new and disconnected services share one axis, so the chart shows the real size of losses next to growth.
