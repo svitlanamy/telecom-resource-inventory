@@ -6,6 +6,7 @@ The setup scripts build the schema and load a generated data set of 50 sites, 25
 
 ## Highlights
 
+- **Live Tableau dashboard:** 84,870 active services and their growth since 2019, built on a SQL view with a running total. [Open the dashboard](https://public.tableau.com/app/profile/svitlana.mykhailenko/viz/Telecomservicesdashboard/Dashboard1) or [see how it works](#dashboard-how-the-service-base-grows)
 - **Query tuning, 1 min 43 s to 0.21 s:** I replaced a correlated `EXISTS` with a join, then rewrote a view that was creating 78 million rows. [Results and execution plans](docs/decisions.md#8-split-the-port-location-view-with-union-all)
 - **Migration where every row is accounted for:** 27,642 of 27,798 legacy ports loaded, and the other 156 were logged with a reason. [Why bad rows go to error tables](docs/decisions.md#5-bad-rows-go-to-error-tables)
 - **Daily loads with Python and SQL:** pandas loads CSV and JSON files, and PL/SQL packages update the inventory. Loading a file twice changes nothing, and every bad order or customer is saved with a reason. [How the daily load works](#section-02-daily-incremental-load-in-progress)
