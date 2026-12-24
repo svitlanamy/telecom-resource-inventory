@@ -24,8 +24,11 @@ archive_folder = "02_discovery_feed/archive/"
 scan = pd.read_csv(file_path, dtype=str, parse_dates=["scanned_at"])
 
 # 2. describe the database connection
-password = getpass.getpass("oracle password: ")
-engine = create_engine("oracle+oracledb://localhost:1521/?service_name=FREEPDB1",
+# airflow gives the password and the host in environment variables;
+# when run by hand, the script asks for the password and uses localhost
+password = os.environ.get("ORACLE_PASSWORD") or getpass.getpass("oracle password: ")
+host = os.environ.get("ORACLE_HOST", "localhost")
+engine = create_engine("oracle+oracledb://" + host + ":1521/?service_name=FREEPDB1",
                        connect_args={"user": "portfolio", "password": password})
 
 # 3. load. "begin" is one transaction: commit at the end, rollback after any error

@@ -18,8 +18,11 @@ from sqlalchemy import create_engine
 file_name = sys.argv[1]   # the file name typed after the script name
 file_path = "03_orders_etl/incoming/" + file_name
 
-password = getpass.getpass("oracle password: ")
-engine = create_engine("oracle+oracledb://localhost:1521/?service_name=FREEPDB1",
+# airflow gives the password and the host in environment variables;
+# when run by hand, the script asks for the password and uses localhost
+password = os.environ.get("ORACLE_PASSWORD") or getpass.getpass("oracle password: ")
+host = os.environ.get("ORACLE_HOST", "localhost")
+engine = create_engine("oracle+oracledb://" + host + ":1521/?service_name=FREEPDB1",
                        connect_args={"user": "portfolio", "password": password})
 
 # 1. extract: read the file, and the customers we already have

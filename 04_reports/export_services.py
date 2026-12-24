@@ -7,14 +7,18 @@
 # run:    python 04_reports/export_services.py
 
 import getpass
+import os
 
 import pandas as pd
 from sqlalchemy import create_engine
 
 file_path = "04_reports/services_by_month.csv"
 
-password = getpass.getpass("oracle password: ")
-engine = create_engine("oracle+oracledb://localhost:1521/?service_name=FREEPDB1",
+# airflow gives the password and the host in environment variables;
+# when run by hand, the script asks for the password and uses localhost
+password = os.environ.get("ORACLE_PASSWORD") or getpass.getpass("oracle password: ")
+host = os.environ.get("ORACLE_HOST", "localhost")
+engine = create_engine("oracle+oracledb://" + host + ":1521/?service_name=FREEPDB1",
                        connect_args={"user": "portfolio", "password": password})
 
 # 1. read the view; the calculations are already done in sql

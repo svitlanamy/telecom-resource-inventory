@@ -26,6 +26,11 @@ Improvements to the project, newest first. The reasons behind the bigger choices
 **Changed**
 - The primary keys of orders and customers are now the source system's numbers, such as `RO.010.000.000` and `CA.000.001.000`.
 
+### Python scripts
+
+**Changed**
+- The five scripts read the password and the database host from the environment variables `ORACLE_PASSWORD` and `ORACLE_HOST`, so a scheduler can run them. By hand, they still ask for the password and use `localhost`.
+
 ### Reports
 
 **Added**
