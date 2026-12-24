@@ -140,6 +140,14 @@ The package `pkg_service_provisioning` carries out the loaded orders. Each step 
 
 A disconnected port can be used again, and its old assignment stays as history. Two sessions [cannot reserve the same port](docs/decisions.md#11-two-sessions-cannot-reserve-the-same-port).
 
+### All three loads with Airflow
+
+The Airflow DAG `daily_inventory_load` runs the three load scripts in order for a chosen date. If a file is missing, its step is skipped. If a step fails, the next ones do not run.
+
+![Airflow page of the DAG daily_inventory_load: the steps load_scan, load_customers and load_orders are green, and the run took 18 seconds](docs/images/airflow_dag.png)
+
+For now, a run starts by hand; the daily schedule comes next.
+
 ### Run it
 
 <details>
@@ -174,6 +182,14 @@ commit;
 ```
 
 A loaded file moves to an `archive` folder with the load time in its name, such as `ports_2026-12-22_23122026_153000.csv`. To get the sample files back, run `git restore 02_discovery_feed/scans 03_orders_etl/incoming`.
+
+To run the three loads with Airflow instead, go to the folder `05_airflow`, copy `env.example` to `.env` and write your password there. Then start it:
+
+```
+docker compose up -d --build
+```
+
+Open http://localhost:8081, choose `daily_inventory_load`, click Trigger and set `load_date`.
 
 </details>
 
