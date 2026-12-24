@@ -31,6 +31,9 @@ Improvements to the project, newest first. The reasons behind the bigger choices
 **Added**
 - `v_free_ports_by_site`: total, used, broken and free ports for each site and port type, with the same rules as `reserve_port`. The report lists the 10 sites with the smallest share of free ports.
 - `export_report.py`: saves the report as a CSV file for a dashboard.
+- `v_services_by_month`: new, disconnected and active services per month. A window function makes the running total, and a check compares it with the `service` table.
+- `export_services.py`: saves that report as a CSV file.
+- A [Tableau dashboard](https://public.tableau.com/app/profile/svitlana.mykhailenko/viz/Telecomservicesdashboard/Dashboard1) of the service base: active services now, growth since 2019, and new and disconnected services on one scale, with a filter by customer type.
 
 ### Migration checks
 

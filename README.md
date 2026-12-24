@@ -48,6 +48,8 @@ See [docs/data_model.md](docs/data_model.md) for the tables and rules. All three
 | `03_orders_etl/pkg_service_provisioning.sql` | Package that reserves a port, connects the service and disconnects it |
 | `04_reports/free_ports_by_site.sql` | Report: how many ports each site can still sell |
 | `04_reports/export_report.py` | Exports the report to a CSV file |
+| `04_reports/services_by_month.sql` | Report: new, disconnected and active services per month |
+| `04_reports/export_services.py` | Exports that report to a CSV file for the Tableau dashboard |
 | `docs/data_model.md` | Data model description and diagrams |
 | `docs/decisions.md` | Design decisions and the reasons for them |
 | `docs/diagrams.html`, `docs/images/` | Table and data flow diagrams |
@@ -186,3 +188,26 @@ It lists the 10 sites with the smallest share of free ports for each port type. 
 | 10GE | SITE-102 | 40 | 27 | 0 | 13 | 32.5 |
 | VDSL2 | SITE-043 | 2,688 | 1,770 | 4 | 914 | 34.0 |
 | VDSL2 | SITE-019 | 2,688 | 1,764 | 5 | 919 | 34.2 |
+
+## Dashboard: how the service base grows
+
+A Tableau dashboard with the active services now, their growth since 2019, and the new and disconnected services per month. One filter switches all three between B2B and B2C.
+
+**[Open the live dashboard on Tableau Public](https://public.tableau.com/app/profile/svitlana.mykhailenko/viz/Telecomservicesdashboard/Dashboard1)**
+
+[![Tableau dashboard: 84,870 active services, a line that grows from 2019 to 2026, and monthly bars with new services above zero and disconnected services below](docs/images/services_dashboard.png)](https://public.tableau.com/app/profile/svitlana.mykhailenko/viz/Telecomservicesdashboard/Dashboard1)
+
+- **Running total in SQL:** the view `v_services_by_month` counts active services with a window function, `sum(...) over (order by month)`. It keeps a row for months without events, so the line has no gaps.
+- **One scale:** new and disconnected services share one axis, so the chart shows the real size of losses next to growth.
+
+To refresh the data, run the report in SQL*Plus:
+
+```
+@04_reports/services_by_month.sql
+```
+
+Its last query compares the running total with the `service` table, and both numbers must be the same. Then export the data for Tableau:
+
+```
+python 04_reports/export_services.py
+```

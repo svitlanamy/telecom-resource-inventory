@@ -9,6 +9,11 @@
 *.lst
 *.dmp
 
+# Tableau workbooks: they contain local folder paths
+*.twb
+*.twbx
+*.twbr
+
 # OS files
 .DS_Store
 Thumbs.db
